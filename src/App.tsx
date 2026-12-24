@@ -460,11 +460,16 @@ export default function App() {
     }
   }, [workspace]);
 
-  const showToast = useCallback((msg: string) => {
+  const toastTimerRef = useRef<number | null>(null);
+  const showToast = useCallback((msg: string, durationMs = 2600) => {
     setToast(msg);
-    setTimeout(() => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
-    }, 2600);
+      toastTimerRef.current = null;
+    }, durationMs);
   }, []);
 
   const addStatusIssue = useCallback((issue: { id: string; message: string }) => {
@@ -1604,6 +1609,7 @@ export default function App() {
                   customVideoEl: customVideoRef.current,
                 }}
                 onBeforeExport={pause}
+                onNotify={(msg) => showToast(msg, 4500)}
               />
             </div>
           </div>
@@ -1649,7 +1655,7 @@ export default function App() {
 
         {/* Quiet transient toast */}
         {toast && (
-          <div className="absolute bottom-18 md:bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-[#254336] border border-[#D9D28B]/45 text-xs font-semibold text-[#F7F5E8] shadow-xl pointer-events-none whitespace-nowrap z-40">
+          <div className="absolute bottom-18 md:bottom-5 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)] px-4 py-2 rounded-xl bg-[#254336] border border-[#D9D28B]/45 text-xs font-semibold text-[#F7F5E8] text-center leading-relaxed shadow-xl pointer-events-none z-40">
             {toast}
           </div>
         )}

@@ -6,12 +6,14 @@ import {
   Film,
   ImageDown,
   RotateCcw,
+  Share2,
   X,
 } from 'lucide-react';
 import {
   detectExportCapabilities,
-  exportSingleCardPng,
   exportVideoReel,
+  renderSingleCardPngBlob,
+  shareOrDownloadFile,
   triggerBlobDownload,
 } from '../engine/videoExporter.js';
 import { formatTimecode } from '../engine/textParser.js';
@@ -24,6 +26,7 @@ interface ExportSheetProps {
   audioUrl: string | null;
   renderOptions: Record<string, any>;
   onBeforeExport?: () => void;
+  onNotify?: (message: string) => void;
 }
 
 interface ExportProgress {
@@ -34,6 +37,35 @@ interface ExportProgress {
   engine: string;
 }
 
+interface ExportedVideoResult {
+  blob: Blob;
+  filename: string;
+  mimeType: string;
+  extension: string;
+  engine: string;
+  sizeMb: string;
+  signature: string;
+}
+
+interface ExportedCardResult {
+  blob: Blob;
+  filename: string;
+  signature: string;
+}
+
+function makeRenderSignature(
+  renderOptions: Record<string, any>,
+  extra: Record<string, any> = {}
+) {
+  try {
+    const safeOpts: Record<string, any> = { ...renderOptions };
+    delete safeOpts.customVideoEl;
+    return JSON.stringify({ ...safeOpts, ...extra });
+  } catch {
+    return `${Date.now()}`;
+  }
+}
+
 export function ExportSheet({
   mode = 'video',
   totalDuration,
@@ -42,6 +74,7 @@ export function ExportSheet({
   audioUrl,
   renderOptions,
   onBeforeExport,
+  onNotify,
 }: ExportSheetProps) {
   const caps = useMemo(() => detectExportCapabilities(), []);
 
@@ -51,24 +84,119 @@ export function ExportSheet({
 
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState<ExportProgress | null>(null);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [lastResult, setLastResult] = useState<{
-    blob: Blob;
-    filename: string;
-    engine: string;
-    sizeMb: string;
-  } | null>(null);
+
+  // Separate per-mode errors, cached outputs, and helper notices so Card & Video never bleed
+  const [cardError, setCardError] = useState('');
+  const [videoError, setVideoError] = useState('');
+  const [cardShareHint, setCardShareHint] = useState('');
+  const [videoShareHint, setVideoShareHint] = useState('');
+  const [lastVideoResult, setLastVideoResult] = useState<ExportedVideoResult | null>(null);
+  const [lastCardResult, setLastCardResult] = useState<ExportedCardResult | null>(null);
+
   const [pngBusy, setPngBusy] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
 
-  const handleStartExport = async () => {
-    setErrorMsg('');
-    setLastResult(null);
+  const currentCardSignature = useMemo(() => {
+    if (mode !== 'card') return '';
+    return makeRenderSignature(renderOptions, { mode: 'card', currentTime: Number(currentTime.toFixed(2)) });
+  }, [mode, renderOptions, currentTime]);
+
+  const currentVideoSignature = useMemo(
+    () =>
+      makeRenderSignature(renderOptions, {
+        mode: 'video',
+        resolution,
+        fps,
+        useFallback,
+        totalDuration: Number(totalDuration.toFixed(2)),
+        audioUrl: audioUrl || '',
+      }),
+    [renderOptions, resolution, fps, useFallback, totalDuration, audioUrl]
+  );
+
+  const notify = (msg: string) => {
+    onNotify?.(msg);
+  };
+
+  const runVideoShare = async (result: ExportedVideoResult) => {
+    const shareRes = await shareOrDownloadFile({
+      blob: result.blob,
+      filename: result.filename,
+      mimeType: result.mimeType,
+      title: 'Not Errors',
+    });
+
+    if (shareRes.status === 'cancelled') {
+      return;
+    }
+
+    if (shareRes.status === 'shared') {
+      setVideoShareHint('');
+      notify('শেয়ার মেনু খোলা হয়েছে।');
+      return;
+    }
+
+    const msg =
+      shareRes.reason === 'blocked'
+        ? 'এই ব্রাউজারে সরাসরি শেয়ার আটকে গেছে—ভিডিও ডাউনলোড হয়েছে। ফোনের শেয়ার মেনু থেকে Facebook বেছে নিন (MP4 সবচেয়ে ভালো কাজ করে)।'
+        : 'সরাসরি শেয়ার সাপোর্ট নেই—ভিডিও ডাউনলোড হয়েছে। ফোনের শেয়ার মেনু থেকে Facebook বেছে নিন (MP4 সবচেয়ে ভালো কাজ করে)।';
+    setVideoShareHint(msg);
+    notify(msg);
+  };
+
+  const runCardShare = async (blob: Blob, filename: string) => {
+    const shareRes = await shareOrDownloadFile({
+      blob,
+      filename,
+      mimeType: 'image/png',
+      title: 'Not Errors',
+    });
+
+    if (shareRes.status === 'cancelled') {
+      return;
+    }
+
+    if (shareRes.status === 'shared') {
+      setCardShareHint('');
+      notify('শেয়ার মেনু খোলা হয়েছে।');
+      return;
+    }
+
+    const msg =
+      shareRes.reason === 'blocked'
+        ? 'এই ব্রাউজারে সরাসরি শেয়ার আটকে গেছে—কার্ডটি ডাউনলোড হয়েছে। ফোনের শেয়ার মেনু থেকে Facebook বেছে নিন।'
+        : 'সরাসরি শেয়ার সাপোর্ট নেই—কার্ডটি ডাউনলোড হয়েছে। ফোনের শেয়ার মেনু থেকে Facebook বেছে নিন।';
+    setCardShareHint(msg);
+    notify(msg);
+  };
+
+  const handleStartExport = async (intent: 'download' | 'share' = 'download') => {
+    // If sharing and a matching video export is already ready, invoke Web Share immediately inside the click gesture
+    if (
+      intent === 'share' &&
+      lastVideoResult &&
+      lastVideoResult.signature === currentVideoSignature
+    ) {
+      setVideoError('');
+      setShareBusy(true);
+      try {
+        await runVideoShare(lastVideoResult);
+      } finally {
+        setShareBusy(false);
+      }
+      return;
+    }
+
+    setVideoError('');
+    setVideoShareHint('');
+    setLastVideoResult(null);
     onBeforeExport?.();
 
     const width = resolution === '1080' ? 1080 : 720;
     const height = resolution === '1080' ? 1920 : 1280;
+    const exportSignature = currentVideoSignature;
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -94,21 +222,40 @@ export function ExportSheet({
         onProgress: (p: ExportProgress) => setProgress(p),
       });
 
-      const stamp = new Date().toISOString().slice(11, 19).replace(/:/g, '');
-      const filename = `not-errors-${resolution}p-${stamp}.${result.extension}`;
-      triggerBlobDownload(result.blob, filename);
-
-      setLastResult({
+      const filename = `not-errors-video.${result.extension}`;
+      const packed: ExportedVideoResult = {
         blob: result.blob,
         filename,
+        mimeType: result.mimeType || (result.extension === 'mp4' ? 'video/mp4' : 'video/webm'),
+        extension: result.extension,
         engine: result.engine,
         sizeMb: (result.blob.size / (1024 * 1024)).toFixed(1),
-      });
+        signature: exportSignature,
+      };
+      setLastVideoResult(packed);
+
+      if (intent === 'share') {
+        setShareBusy(true);
+        try {
+          await runVideoShare(packed);
+        } finally {
+          setShareBusy(false);
+        }
+      } else {
+        triggerBlobDownload(packed.blob, packed.filename);
+        if (packed.extension === 'webm') {
+          const note = 'ভিডিও WebM ফরম্যাটে ডাউনলোড হয়েছে। Facebook-এ শেয়ার করার জন্য MP4 সবচেয়ে ভালো কাজ করে।';
+          setVideoShareHint(note);
+          notify(note);
+        } else {
+          notify('MP4 ভিডিও ডাউনলোড হয়েছে।');
+        }
+      }
     } catch (err: any) {
       if (err?.name === 'AbortError') {
-        setErrorMsg('এক্সপোর্ট বাতিল করা হয়েছে।');
+        setVideoError('এক্সপোর্ট বাতিল করা হয়েছে।');
       } else {
-        setErrorMsg(
+        setVideoError(
           err?.message || 'এই ব্রাউজারে এক্সপোর্ট ব্যর্থ হয়েছে। ৭২০p অথবা PNG কার্ড চেষ্টা করুন।'
         );
       }
@@ -118,22 +265,75 @@ export function ExportSheet({
     }
   };
 
+  const handleShareLastVideo = async () => {
+    if (!lastVideoResult) return;
+    setVideoError('');
+    setShareBusy(true);
+    try {
+      await runVideoShare(lastVideoResult);
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
   const handleCancel = () => {
     abortRef.current?.abort();
   };
 
   const handleExportPng = async () => {
-    setErrorMsg('');
+    const isCard = mode === 'card';
+    const setErr = isCard ? setCardError : setVideoError;
+    const filename = isCard ? 'not-errors-card.png' : 'not-errors-frame.png';
+    const dims = isCard ? { width: 1080, height: 1080 } : { width: 1080, height: 1920 };
+
+    setErr('');
+    if (isCard) setCardShareHint('');
     setPngBusy(true);
     try {
-      await exportSingleCardPng(renderOptions, currentTime, 'not-errors-card.png', {
+      const blob = await renderSingleCardPngBlob(renderOptions, currentTime, dims);
+      triggerBlobDownload(blob, filename);
+      if (isCard) {
+        setLastCardResult({ blob, filename, signature: currentCardSignature });
+        notify('PNG কার্ড ডাউনলোড হয়েছে।');
+      } else {
+        notify('PNG ফ্রেম ডাউনলোড হয়েছে।');
+      }
+    } catch (err: any) {
+      setErr(err?.message || 'PNG কার্ড তৈরি করা যায়নি।');
+    } finally {
+      setPngBusy(false);
+    }
+  };
+
+  const handleShareCard = async () => {
+    setCardError('');
+    const filename = 'not-errors-card.png';
+
+    // Prefer cached Blob if card hasn't changed so navigator.share stays inside the click gesture
+    if (lastCardResult && lastCardResult.signature === currentCardSignature) {
+      setShareBusy(true);
+      try {
+        await runCardShare(lastCardResult.blob, filename);
+      } finally {
+        setShareBusy(false);
+      }
+      return;
+    }
+
+    setShareBusy(true);
+    try {
+      const blob = await renderSingleCardPngBlob(renderOptions, currentTime, {
         width: 1080,
         height: 1080,
       });
+      setLastCardResult({ blob, filename, signature: currentCardSignature });
+      await runCardShare(blob, filename);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'PNG কার্ড তৈরি করা যায়নি।');
+      if (err?.name !== 'AbortError') {
+        setCardError(err?.message || 'PNG কার্ড শেয়ার করা যায়নি।');
+      }
     } finally {
-      setPngBusy(false);
+      setShareBusy(false);
     }
   };
 
@@ -141,11 +341,11 @@ export function ExportSheet({
 
   if (mode === 'card') {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-4 md:px-6 py-4 md:py-5 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-4 md:px-6 py-4 md:py-5 space-y-4">
         <div className="p-4 rounded-2xl bg-[#FAF9F4] border border-[#254336]/12 space-y-2">
           <div className="text-sm font-semibold text-[#254336]">স্ট্যাটিক PNG কার্ড এক্সপোর্ট</div>
           <p className="text-xs text-[#162920]/70 leading-relaxed">
-            আপনার বর্তমান ১:১ স্কয়ার কার্ড ডিজাইনটি উচ্চ-রেজোলিউশন (1080×1080) PNG ইমেজ হিসেবে ডাউনলোড করুন।
+            আপনার বর্তমান ১:১ স্কয়ার কার্ড ডিজাইনটি উচ্চ-রেজোলিউশন (1080×1080) PNG ইমেজ হিসেবে ডাউনলোড বা সরাসরি শেয়ার করুন।
           </p>
           <div className="flex items-center justify-between pt-2 text-xs text-[#254336] font-semibold font-mono-time">
             <span>1080 × 1080 px</span>
@@ -153,24 +353,43 @@ export function ExportSheet({
           </div>
         </div>
 
-        {errorMsg && (
+        {cardError && (
           <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
-            {errorMsg}
+            {cardError}
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={handleExportPng}
-          disabled={pngBusy}
-          className="w-full h-12 rounded-xl bg-[#254336] hover:bg-[#1b3128] active:scale-[0.98] disabled:opacity-45 text-[#F7F5E8] font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm"
-        >
-          <ImageDown className="w-4 h-4 text-[#D9D28B]" />
-          {pngBusy ? 'PNG কার্ড তৈরি হচ্ছে…' : 'PNG কার্ড ডাউনলোড করুন'}
-        </button>
+        {cardShareHint && (
+          <div className="p-3 rounded-xl bg-[#D9D28B]/24 border border-[#D9D28B]/60 flex items-start gap-2 text-xs text-[#162920] leading-relaxed">
+            <AlertTriangle className="w-4 h-4 text-[#254336] shrink-0 mt-0.5" />
+            <span>{cardShareHint}</span>
+          </div>
+        )}
 
-        <p className="text-xs text-[#162920]/55 text-center leading-relaxed">
-          MP4 রিল এক্সপোর্ট করতে উপরের <strong className="text-[#254336]">ভিডিও</strong> মোডে যান।
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={handleExportPng}
+            disabled={pngBusy || shareBusy}
+            className="w-full h-12 rounded-xl bg-[#254336] hover:bg-[#1b3128] active:scale-[0.98] disabled:opacity-45 text-[#F7F5E8] font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm"
+          >
+            <Download className="w-4 h-4 text-[#D9D28B]" />
+            {pngBusy ? 'PNG কার্ড তৈরি হচ্ছে…' : 'ডাউনলোড করুন (PNG)'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleShareCard}
+            disabled={shareBusy || pngBusy}
+            className="w-full h-12 rounded-xl bg-[#D9D28B]/30 hover:bg-[#D9D28B]/45 active:scale-[0.98] disabled:opacity-45 border border-[#254336]/22 text-[#254336] font-bold text-sm flex items-center justify-center gap-2 transition-all"
+          >
+            <Share2 className="w-4 h-4 text-[#254336]" />
+            {shareBusy ? 'শেয়ার প্রস্তুত হচ্ছে…' : 'ফেসবুক / আরও শেয়ার করুন'}
+          </button>
+        </div>
+
+        <p className="text-xs text-[#162920]/60 text-center leading-relaxed">
+          মোবাইলে শেয়ার মেনু খুলে Facebook বেছে নিন। MP4 রিল বানাতে উপরের <strong className="text-[#254336]">ভিডিও</strong> মোডে যান।
         </p>
       </div>
     );
@@ -302,12 +521,12 @@ export function ExportSheet({
       )}
 
       {/* Error Message with Retry */}
-      {errorMsg && !isExporting && (
+      {videoError && !isExporting && (
         <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between gap-3 text-xs text-red-700">
-          <span className="leading-relaxed">{errorMsg}</span>
+          <span className="leading-relaxed">{videoError}</span>
           <button
             type="button"
-            onClick={handleStartExport}
+            onClick={() => handleStartExport('download')}
             className="px-2.5 h-8 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-semibold flex items-center gap-1 shrink-0 whitespace-nowrap"
           >
             <RotateCcw className="w-3 h-3" />
@@ -316,22 +535,49 @@ export function ExportSheet({
         </div>
       )}
 
+      {/* Share / Format Helper Notice */}
+      {videoShareHint && !isExporting && (
+        <div className="p-3 rounded-xl bg-[#D9D28B]/24 border border-[#D9D28B]/60 flex items-start gap-2 text-xs text-[#162920] leading-relaxed">
+          <AlertTriangle className="w-4 h-4 text-[#254336] shrink-0 mt-0.5" />
+          <span>{videoShareHint}</span>
+        </div>
+      )}
+
       {/* Completed Result */}
-      {lastResult && !isExporting && (
+      {lastVideoResult && !isExporting && (
         <div className="p-4 rounded-2xl bg-[#D9D28B]/24 border border-[#254336]/25 space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-bold text-[#254336]">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
-            এক্সপোর্ট সম্পন্ন ({lastResult.sizeMb} MB)
+            এক্সপোর্ট সম্পন্ন ({lastVideoResult.sizeMb} MB · {lastVideoResult.extension.toUpperCase()})
           </div>
-          <p className="text-xs text-[#162920]/70">{lastResult.engine}</p>
-          <button
-            type="button"
-            onClick={() => triggerBlobDownload(lastResult.blob, lastResult.filename)}
-            className="w-full h-10 rounded-xl bg-[#254336] hover:bg-[#1b3128] text-[#F7F5E8] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <Download className="w-3.5 h-3.5 text-[#D9D28B]" />
-            আবার ডাউনলোড করুন
-          </button>
+          <p className="text-xs text-[#162920]/70">{lastVideoResult.engine}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                triggerBlobDownload(lastVideoResult.blob, lastVideoResult.filename);
+                notify('ভিডিও ডাউনলোড হয়েছে।');
+              }}
+              className="w-full h-10 rounded-xl bg-[#254336] hover:bg-[#1b3128] text-[#F7F5E8] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5 text-[#D9D28B]" />
+              ডাউনলোড করুন
+            </button>
+            <button
+              type="button"
+              onClick={handleShareLastVideo}
+              disabled={shareBusy}
+              className="w-full h-10 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF9F4] disabled:opacity-45 border border-[#254336]/25 text-[#254336] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5 text-[#254336]" />
+              ফেসবুক / আরও শেয়ার
+            </button>
+          </div>
+          {lastVideoResult.extension === 'webm' && (
+            <p className="text-[11px] text-[#162920]/70 leading-relaxed">
+              Facebook-এ ভিডিও শেয়ার করার জন্য MP4 ফরম্যাট সবচেয়ে ভালো কাজ করে।
+            </p>
+          )}
         </div>
       )}
 
@@ -339,18 +585,32 @@ export function ExportSheet({
       <div className="space-y-2.5 pt-1 pb-2">
         <button
           type="button"
-          onClick={handleStartExport}
-          disabled={isExporting || (!caps.hasWebCodecs && !caps.hasMediaRecorder)}
+          onClick={() => handleStartExport('download')}
+          disabled={isExporting || shareBusy || (!caps.hasWebCodecs && !caps.hasMediaRecorder)}
           className="w-full h-12 rounded-xl bg-[#254336] hover:bg-[#1b3128] active:scale-[0.98] disabled:opacity-45 text-[#F7F5E8] font-bold text-sm flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-all shadow-sm"
         >
           <Film className="w-4 h-4 text-[#D9D28B]" />
-          {isExporting ? 'ভিডিও এক্সপোর্ট হচ্ছে…' : 'MP4 এক্সপোর্ট করুন'}
+          {isExporting ? 'ভিডিও এক্সপোর্ট হচ্ছে…' : 'ডাউনলোড করুন (MP4)'}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleStartExport('share')}
+          disabled={isExporting || shareBusy || (!caps.hasWebCodecs && !caps.hasMediaRecorder)}
+          className="w-full h-12 rounded-xl bg-[#D9D28B]/30 hover:bg-[#D9D28B]/45 active:scale-[0.98] disabled:opacity-45 border border-[#254336]/22 text-[#254336] font-bold text-sm flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#254336] transition-all"
+        >
+          <Share2 className="w-4 h-4 text-[#254336]" />
+          {shareBusy
+            ? 'শেয়ার প্রস্তুত হচ্ছে…'
+            : lastVideoResult && lastVideoResult.signature === currentVideoSignature
+            ? 'ফেসবুক / আরও শেয়ার করুন'
+            : 'এক্সপোর্ট ও ফেসবুক / আরও শেয়ার'}
         </button>
 
         <button
           type="button"
           onClick={handleExportPng}
-          disabled={pngBusy || isExporting}
+          disabled={pngBusy || isExporting || shareBusy}
           className="w-full h-11 rounded-xl bg-[#FAF9F4] hover:bg-[#D9D28B]/20 border border-[#254336]/18 text-[#254336] font-semibold text-xs flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#254336] transition-colors"
         >
           <ImageDown className="w-4 h-4 text-[#254336]" />

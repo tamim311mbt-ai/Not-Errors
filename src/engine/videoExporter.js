@@ -632,12 +632,11 @@ export async function exportVideoReel(params) {
 }
 
 /**
- * Render and trigger download of a crisp PNG card frame (default 1:1 1080×1080 for cards).
+ * Render a crisp PNG card frame (default 1:1 1080×1080 for cards) and return its Blob.
  */
-export async function exportSingleCardPng(
+export async function renderSingleCardPngBlob(
   renderOptions,
   time,
-  filename = 'not-errors-card.png',
   dimensions = { width: 1080, height: 1080 }
 ) {
   await preloadRenderAssets(renderOptions);
@@ -661,10 +660,74 @@ export async function exportSingleCardPng(
         reject(new Error('PNG ছবি তৈরি করা যায়নি।'));
         return;
       }
-      triggerBlobDownload(blob, filename);
       resolve(blob);
     }, 'image/png');
   });
+}
+
+/**
+ * Render and trigger download of a crisp PNG card frame (default 1:1 1080×1080 for cards).
+ */
+export async function exportSingleCardPng(
+  renderOptions,
+  time,
+  filename = 'not-errors-card.png',
+  dimensions = { width: 1080, height: 1080 }
+) {
+  const blob = await renderSingleCardPngBlob(renderOptions, time, dimensions);
+  triggerBlobDownload(blob, filename);
+  return blob;
+}
+
+/**
+ * Share a generated File via the Web Share API when supported, otherwise download cleanly.
+ * Gracefully ignores AbortError when the user cancels the share sheet.
+ */
+export async function shareOrDownloadFile({
+  blob,
+  filename,
+  mimeType,
+  title = 'Not Errors',
+}) {
+  const type = mimeType || blob?.type || 'application/octet-stream';
+  let file = null;
+  try {
+    if (typeof File === 'function') {
+      file = new File([blob], filename, { type });
+    }
+  } catch {
+    file = null;
+  }
+
+  let canShareFile = false;
+  if (
+    file &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function'
+  ) {
+    try {
+      canShareFile = Boolean(navigator.canShare({ files: [file] }));
+    } catch {
+      canShareFile = false;
+    }
+  }
+
+  if (canShareFile && file) {
+    try {
+      await navigator.share({ files: [file], title });
+      return { status: 'shared' };
+    } catch (err) {
+      if (err?.name === 'AbortError') {
+        return { status: 'cancelled' };
+      }
+      triggerBlobDownload(blob, filename);
+      return { status: 'fallback-downloaded', reason: 'blocked' };
+    }
+  }
+
+  triggerBlobDownload(blob, filename);
+  return { status: 'fallback-downloaded', reason: 'unsupported' };
 }
 
 /**
