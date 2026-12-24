@@ -1,0 +1,170 @@
+import type { RefObject } from 'react';
+import { ImageDown, Pause, Play, RotateCcw } from 'lucide-react';
+import { formatTimecode } from '../engine/textParser.js';
+
+interface PreviewStageProps {
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  isPlaying: boolean;
+  currentTime: number;
+  totalDuration: number;
+  compact?: boolean;
+  syncActive?: boolean;
+  syncNextLineText?: string;
+  onTogglePlay: () => void;
+  onSeek: (t: number) => void;
+  onRestart: () => void;
+  onQuickPng: () => void;
+  onStageTapSync?: () => void;
+}
+
+export function PreviewStage({
+  canvasRef,
+  isPlaying,
+  currentTime,
+  totalDuration,
+  compact = false,
+  syncActive = false,
+  syncNextLineText,
+  onTogglePlay,
+  onSeek,
+  onRestart,
+  onQuickPng,
+  onStageTapSync,
+}: PreviewStageProps) {
+  const safeTotal = Math.max(0.5, totalDuration || 1);
+
+  return (
+    <div
+      className={`flex flex-col items-center w-full shrink-0 md:flex-1 md:min-h-0 md:justify-between md:border-b-0 md:bg-transparent md:px-6 md:py-5 ${
+        compact
+          ? 'px-4 pt-2.5 pb-2 border-b border-[#365d4c]/80 bg-[#1b3128]'
+          : 'flex-1 min-h-0 px-4 pt-3 pb-2 justify-between'
+      }`}
+    >
+      {/* 9:16 Responsive Preview Canvas */}
+      <div
+        className={`relative flex items-center justify-center w-full min-h-0 [container-type:size] md:flex-1 md:h-auto md:max-h-none ${
+          compact ? 'h-[28dvh] max-h-[250px]' : 'flex-1'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            if (syncActive && onStageTapSync) {
+              onStageTapSync();
+            } else {
+              onTogglePlay();
+            }
+          }}
+          aria-label={
+            syncActive
+              ? 'পরবর্তী লাইন সিঙ্ক করতে ট্যাপ করুন'
+              : isPlaying
+              ? 'প্রিভিউ পজ করুন'
+              : 'প্রিভিউ চালু করুন'
+          }
+          className="relative w-[min(100cqw,calc(100cqh*9/16))] md:w-[min(100cqw,calc(100cqh*9/16),calc(82dvh*9/16))] aspect-[9/16] rounded-2xl overflow-hidden bg-[#182b23] border border-[#D9D28B]/30 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] group"
+        >
+          <canvas
+            ref={canvasRef}
+            width={1080}
+            height={1920}
+            className="w-full h-full block"
+          />
+
+          {/* Subtle play hint when paused */}
+          {!isPlaying && !syncActive && (
+            <div className="absolute inset-0 bg-[#1b3128]/25 flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-150">
+              <div className="w-12 h-12 rounded-full bg-[#254336]/85 backdrop-blur-sm border border-[#D9D28B]/50 flex items-center justify-center">
+                <Play className="w-5 h-5 text-[#D9D28B] ml-0.5" fill="currentColor" />
+              </div>
+            </div>
+          )}
+
+          {/* Active Tap-to-Sync prompt overlay */}
+          {syncActive && (
+            <div className="absolute inset-x-2 bottom-2 px-2.5 py-2 rounded-xl bg-[#D9D28B] text-[#254336] text-center pointer-events-none shadow-lg">
+              <div className="text-[11px] font-bold">
+                স্ক্রিনে ট্যাপ বা স্পেসবার চাপুন
+              </div>
+              {syncNextLineText && (
+                <div className="text-xs font-semibold truncate mt-0.5">
+                  পরের লাইন: {syncNextLineText}
+                </div>
+              )}
+            </div>
+          )}
+        </button>
+      </div>
+
+      {/* Compact Transport Controls */}
+      <div className={`w-full max-w-[380px] ${compact ? 'mt-2 md:mt-4' : 'mt-3 pb-1 md:mt-4 md:pb-0'} space-y-2.5`}>
+        {/* Scrubber */}
+        <div className="flex items-center gap-2.5">
+          <span className="text-[11px] text-[#D9D28B] font-mono-time w-10 shrink-0">
+            {formatTimecode(currentTime, false)}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={safeTotal}
+            step={0.05}
+            value={Math.min(currentTime, safeTotal)}
+            onChange={(e) => onSeek(Number(e.target.value))}
+            aria-label="টাইমলাইন সিঙ্ক বার"
+            className="studio-range flex-1"
+          />
+          <span className="text-[11px] text-[#F7F5E8]/65 font-mono-time w-10 text-right shrink-0">
+            {formatTimecode(safeTotal, false)}
+          </span>
+        </div>
+
+        {/* Transport buttons row */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onRestart}
+              aria-label="শুরু থেকে চালান"
+              title="শুরু থেকে চালান"
+              className="w-10 h-10 rounded-xl bg-[#254336] hover:bg-[#2e5243] border border-[#365d4c] text-[#F7F5E8] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-colors shrink-0"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onTogglePlay}
+              className="h-10 px-4 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] active:scale-[0.98] text-[#254336] font-bold text-xs flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F5E8] transition-all whitespace-nowrap shrink-0"
+            >
+              {isPlaying ? (
+                <>
+                  <Pause className="w-3.5 h-3.5" fill="currentColor" />
+                  পজ করুন
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5" fill="currentColor" />
+                  চালু করুন
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-[#F7F5E8]/60 font-mono-time hidden lg:inline whitespace-nowrap">
+              9:16 · 1080×1920
+            </span>
+            <button
+              type="button"
+              onClick={onQuickPng}
+              className="h-10 px-3 rounded-xl bg-[#254336] hover:bg-[#2e5243] border border-[#D9D28B]/35 text-[#F7F5E8] text-xs font-medium flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-colors whitespace-nowrap shrink-0"
+            >
+              <ImageDown className="w-3.5 h-3.5 text-[#D9D28B]" />
+              PNG কার্ড
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

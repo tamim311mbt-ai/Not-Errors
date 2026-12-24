@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/* Anek Bangla loads from Google Fonts in index.html.
+   To bundle offline local .woff2 fallbacks in public/fonts/, follow public/fonts/README.md. */
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+    width: 100%;
+    overflow-x: hidden;
+    font-family: "Anek Bangla", system-ui, -apple-system, sans-serif;
+    background-color: #1b3128;
+    color: #F7F5E8;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+.font-bangla {
+  font-family: "Anek Bangla", "Anek Bangla Local", system-ui, sans-serif;
+}
+
+.font-mono-time {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Subtle slim scrollbars for studio panels */
+.studio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #365d4c transparent;
+}
+.studio-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-scroll::-webkit-scrollbar-thumb {
+  background-color: #365d4c;
+  border-radius: 9999px;
+}
+
+/* Custom studio range sliders */
+input[type="range"].studio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  background: #162921;
+  outline: none;
+}
+
+input[type="range"].studio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #D9D28B;
+  border: 2px solid #254336;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: transform 150ms ease;
+}
+
+input[type="range"].studio-range::-webkit-slider-thumb:active {
+  transform: scale(1.15);
+}
+
+input[type="range"].studio-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #D9D28B;
+  border: 2px solid #254336;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
