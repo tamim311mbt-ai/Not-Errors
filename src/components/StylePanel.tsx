@@ -1,12 +1,13 @@
 import { useRef } from 'react';
 import { Film, ImagePlus, Trash2 } from 'lucide-react';
 import {
-  BACKGROUND_PRESETS,
   HIGHLIGHT_STYLES,
   THEME_LIST,
+  getBackgroundPresetsByMode,
 } from '../engine/motionThemes.js';
 
 interface StylePanelProps {
+  mode: 'video' | 'card';
   themeId: string;
   highlightStyle: string;
   bgId: string;
@@ -39,9 +40,12 @@ interface StylePanelProps {
   onToggleProgressLine: (v: boolean) => void;
   onSelectKineticMode: (mode: string) => void;
   onToggleAutoKeywords: (v: boolean) => void;
+  logoMode: 'auto' | 'light' | 'dark';
+  onChangeLogoMode: (mode: 'auto' | 'light' | 'dark') => void;
 }
 
 export function StylePanel({
+  mode,
   themeId,
   highlightStyle,
   bgId,
@@ -74,8 +78,12 @@ export function StylePanel({
   onToggleProgressLine,
   onSelectKineticMode,
   onToggleAutoKeywords,
+  logoMode,
+  onChangeLogoMode,
 }: StylePanelProps) {
   const bgFileRef = useRef<HTMLInputElement>(null);
+  const modeBackgroundPresets = getBackgroundPresetsByMode(mode);
+  const isCardMode = mode === 'card';
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-4 md:px-6 py-4 md:py-5 space-y-6">
@@ -179,22 +187,24 @@ export function StylePanel({
         </div>
       </section>
 
-      {/* Background Layer */}
+      {/* Background Layer (strictly filtered by active mode: Card vs Video) */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#F7F5E8]">ব্যাকগ্রাউন্ড</h3>
+          <h3 className="text-sm font-semibold text-[#F7F5E8]">
+            {isCardMode ? 'কার্ড ব্যাকগ্রাউন্ড' : 'ভিডিও ব্যাকগ্রাউন্ড'}
+          </h3>
           <button
             type="button"
             onClick={() => bgFileRef.current?.click()}
             className="text-xs font-medium text-[#D9D28B] hover:text-[#e5dfa0] flex items-center gap-1 whitespace-nowrap"
           >
             <ImagePlus className="w-3.5 h-3.5" />
-            ভিডিও / ছবি দিন
+            {isCardMode ? 'ছবি আপলোড' : 'লুপ ভিডিও / ছবি'}
           </button>
           <input
             ref={bgFileRef}
             type="file"
-            accept="video/mp4,video/webm,image/*"
+            accept={isCardMode ? 'image/*' : 'video/mp4,video/webm,image/*'}
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -222,8 +232,8 @@ export function StylePanel({
           </div>
         )}
 
-        <div className="grid grid-cols-4 gap-2">
-          {BACKGROUND_PRESETS.map((bg) => {
+        <div className={`grid gap-2 ${isCardMode ? 'grid-cols-3' : 'grid-cols-4'}`}>
+          {modeBackgroundPresets.map((bg) => {
             const active = bgId === bg.id;
             return (
               <button
@@ -233,20 +243,108 @@ export function StylePanel({
                 className="group flex flex-col gap-1.5 text-left focus-visible:outline-none"
               >
                 <div
-                  className={`relative aspect-[9/14] w-full rounded-xl overflow-hidden border transition-all ${
+                  className={`relative w-full rounded-xl overflow-hidden border transition-all ${
+                    isCardMode ? 'aspect-square' : 'aspect-[9/14]'
+                  } ${
                     active
                       ? 'border-[#D9D28B] ring-1 ring-[#D9D28B]/60'
                       : 'border-[#365d4c] group-hover:border-[#D9D28B]/50'
                   }`}
-                  style={{ backgroundColor: bg.previewColor }}
+                  style={{ backgroundColor: bg.previewColor || '#254336' }}
                 >
                   {bg.type === 'image' && bg.src ? (
                     <img
                       src={bg.src}
                       alt={bg.name}
                       referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
                       className="w-full h-full object-cover"
                     />
+                  ) : bg.type === 'ambient-white' ? (
+                    <div
+                      className="relative w-full h-full"
+                      style={{ backgroundColor: '#FFFFFF' }}
+                    >
+                      {/* Pattern layer matching canvas pattern */}
+                      <div
+                        className="absolute inset-0"
+                        style={
+                          bg.pattern === 'dot-grid'
+                            ? {
+                                backgroundImage: `radial-gradient(rgba(37, 67, 54, ${Math.min(0.26, (bg.patternAlpha || 0.08) * 2.2)}) 1px, transparent 1px)`,
+                                backgroundSize: '7px 7px',
+                              }
+                            : bg.pattern === 'fine-grid'
+                            ? {
+                                backgroundImage: `linear-gradient(rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.1) * 1.9)}) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.1) * 1.9)}) 1px, transparent 1px)`,
+                                backgroundSize: '7px 7px',
+                              }
+                            : bg.pattern === 'diagonal-lines'
+                            ? {
+                                backgroundImage: `repeating-linear-gradient(-45deg, rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.08) * 2.1)}) 0, rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.08) * 2.1)}) 1px, transparent 1px, transparent 8px)`,
+                              }
+                            : {
+                                backgroundImage: `linear-gradient(rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.06) * 1.95)}) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.06) * 1.95)}) 1px, transparent 1px)`,
+                                backgroundSize: '11px 11px',
+                              }
+                        }
+                      />
+                      {/* High-visibility edge glows matching canvas topGlow / bottomGlow / sideGlow */}
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          backgroundImage: [
+                            bg.sideGlow
+                              ? `radial-gradient(ellipse 30% 80% at 0% 50%, rgba(${bg.sideGlow.rgb}, ${bg.sideGlow.alpha}) 0%, rgba(${bg.sideGlow.rgb}, 0) 100%), radial-gradient(ellipse 30% 80% at 100% 50%, rgba(${bg.sideGlow.rgb}, ${bg.sideGlow.alpha}) 0%, rgba(${bg.sideGlow.rgb}, 0) 100%)`
+                              : '',
+                            bg.topGlow
+                              ? `radial-gradient(ellipse 130% 44% at 50% 0%, rgba(${bg.topGlow.rgb}, ${bg.topGlow.alpha}) 0%, rgba(${bg.topGlow.rgb}, ${(bg.topGlow.alpha * 0.55).toFixed(3)}) 44%, rgba(${bg.topGlow.rgb}, 0) 100%)`
+                              : '',
+                            bg.bottomGlow
+                              ? `radial-gradient(ellipse 132% 46% at 50% 100%, rgba(${bg.bottomGlow.rgb}, ${bg.bottomGlow.alpha}) 0%, rgba(${bg.bottomGlow.rgb}, ${(bg.bottomGlow.alpha * 0.55).toFixed(3)}) 44%, rgba(${bg.bottomGlow.rgb}, 0) 100%)`
+                              : '',
+                          ]
+                            .filter(Boolean)
+                            .join(', '),
+                        }}
+                      />
+                      {/* Optional brand-gold inner rim frame */}
+                      {bg.innerRim && (
+                        <div
+                          className="absolute inset-[4px] rounded-[7px] pointer-events-none"
+                          style={{
+                            border: `1.25px solid rgba(${bg.innerRim.rgb}, ${bg.innerRim.alpha})`,
+                          }}
+                        />
+                      )}
+                    </div>
+                  ) : bg.type === 'video-brand-white' ? (
+                    <div className="relative w-full h-full bg-[#FFFFFF] overflow-hidden">
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          backgroundImage:
+                            'linear-gradient(rgba(37, 67, 54, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 67, 54, 0.08) 1px, transparent 1px)',
+                          backgroundSize: '10px 10px',
+                        }}
+                      />
+                      <div
+                        className="absolute inset-x-0 top-0 h-[28%]"
+                        style={{
+                          background:
+                            'radial-gradient(ellipse 115% 95% at 50% 0%, rgba(37, 67, 54, 0.24) 0%, rgba(37, 67, 54, 0) 100%)',
+                        }}
+                      />
+                      <div
+                        className="absolute inset-x-0 bottom-0 h-[22%] bg-[#254336] border-t-2 border-[#D9D28B]/80"
+                        style={{
+                          borderTopLeftRadius: '45% 20%',
+                          borderTopRightRadius: '45% 20%',
+                        }}
+                      />
+                    </div>
                   ) : bg.type === 'gradient' && bg.colors ? (
                     <div
                       className="w-full h-full"
@@ -254,6 +352,26 @@ export function StylePanel({
                         background: `linear-gradient(155deg, ${bg.colors[0]}, ${bg.colors[1]} 55%, ${bg.colors[2]})`,
                       }}
                     />
+                  ) : bg.type === 'texture' ? (
+                    <div
+                      className="w-full h-full"
+                      style={{
+                        backgroundColor: bg.color || '#254336',
+                        backgroundImage:
+                          bg.variant === 'grid'
+                            ? 'linear-gradient(rgba(217,210,139,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(217,210,139,0.22) 1px, transparent 1px)'
+                            : bg.variant === 'grain'
+                            ? 'radial-gradient(rgba(217,210,139,0.22) 1px, transparent 1px)'
+                            : undefined,
+                        backgroundSize: bg.variant === 'grid' ? '12px 12px' : '7px 7px',
+                      }}
+                    >
+                      {bg.variant === 'frame' && (
+                        <div className="w-full h-full p-2">
+                          <div className="w-full h-full rounded-md border border-[#D9D28B]/55" />
+                        </div>
+                      )}
+                    </div>
                   ) : bg.type === 'procedural' ? (
                     <div
                       className="w-full h-full"
@@ -261,11 +379,15 @@ export function StylePanel({
                         background:
                           bg.variant === 'clouds'
                             ? 'linear-gradient(180deg, #0f172a, #1e293b 62%, #433528)'
+                            : bg.variant === 'aurora'
+                            ? 'radial-gradient(circle at 30% 30%, rgba(72,165,128,0.65), transparent 55%), radial-gradient(circle at 70% 65%, rgba(217,210,139,0.45), #0f1f1a 78%)'
+                            : bg.variant === 'rain'
+                            ? 'repeating-linear-gradient(108deg, transparent, transparent 9px, rgba(217,210,139,0.18) 10px, transparent 11px), linear-gradient(180deg, #101d19, #1a2f28 60%, #0d1814)'
                             : 'radial-gradient(circle at 50% 35%, #2d5142, #1b3128 80%)',
                       }}
                     />
                   ) : (
-                    <div className="w-full h-full" style={{ backgroundColor: bg.color }} />
+                    <div className="w-full h-full" style={{ backgroundColor: bg.color || '#254336' }} />
                   )}
                 </div>
                 <span
@@ -453,6 +575,41 @@ export function StylePanel({
               placeholder="যেমন: ভাবনার কথা · ০১"
               className="w-full h-10 px-3 rounded-xl bg-[#1b3128] border border-[#365d4c] text-sm text-[#F7F5E8] placeholder:text-[#F7F5E8]/45 focus:outline-none focus:border-[#D9D28B]"
             />
+          </div>
+          <div className="pt-1">
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="text-[#F7F5E8]/75">
+                ব্র্যান্ড লোগো ({isCardMode ? 'কার্ড' : 'ভিডিও'})
+              </span>
+              <span className="text-[11px] text-[#D9D28B]/80">
+                {logoMode === 'auto' ? 'স্বয়ংক্রিয়' : logoMode === 'light' ? 'ডার্ক টেক্সট' : 'গোল্ড টেক্সট'}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#1b3128] border border-[#365d4c]">
+              {(
+                [
+                  { id: 'auto', label: 'অটো' },
+                  { id: 'light', label: 'ডার্ক টেক্সট' },
+                  { id: 'dark', label: 'গোল্ড টেক্সট' },
+                ] as const
+              ).map((opt) => {
+                const active = logoMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onChangeLogoMode(opt.id)}
+                    className={`h-8 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#D9D28B] text-[#162920]'
+                        : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>

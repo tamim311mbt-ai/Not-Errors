@@ -69,14 +69,16 @@ export function PreviewStage({
               ? 'প্রিভিউ পজ করুন'
               : 'প্রিভিউ চালু করুন'
           }
-          className={`relative w-[min(100cqw,calc(100cqh*9/16))] md:w-[min(100cqw,calc(100cqh*9/16),calc(82dvh*9/16))] aspect-[9/16] rounded-2xl overflow-hidden bg-[#182b23] border border-[#D9D28B]/30 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] group ${
-            isCardMode ? 'cursor-default' : 'cursor-pointer'
+          className={`relative rounded-2xl overflow-hidden bg-[#182b23] border border-[#D9D28B]/30 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] group ${
+            isCardMode
+              ? 'w-[min(100cqw,100cqh)] md:w-[min(100cqw,100cqh,80dvh)] aspect-square cursor-default'
+              : 'w-[min(100cqw,calc(100cqh*9/16))] md:w-[min(100cqw,calc(100cqh*9/16),calc(82dvh*9/16))] aspect-[9/16] cursor-pointer'
           }`}
         >
           <canvas
             ref={canvasRef}
-            width={1080}
-            height={1920}
+            width={isCardMode ? 1080 : 1080}
+            height={isCardMode ? 1080 : 1920}
             className="w-full h-full block"
           />
 
@@ -114,7 +116,7 @@ export function PreviewStage({
                 কার্ড প্রিভিউ (স্ট্যাটিক)
               </span>
               <span className="text-[11px] text-[#D9D28B]/80 font-mono-time whitespace-nowrap">
-                9:16 · 1080×1920 · Anek Bangla
+                1:1 · 1080×1080 · Anek Bangla
               </span>
             </div>
             <button

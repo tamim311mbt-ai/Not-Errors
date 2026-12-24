@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Delete, Lock, ShieldAlert } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
 interface PinGateProps {
   storedPin: string;
@@ -48,9 +49,7 @@ export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
       <div className="w-full max-w-[440px] h-[100dvh] md:h-auto md:min-h-[580px] bg-[#254336] md:border border-[#365d4c] md:rounded-3xl flex flex-col justify-between px-6 py-8 md:shadow-2xl">
         {/* Top brand mark */}
         <div className="flex items-center justify-between">
-          <span className="text-lg font-bold tracking-tight text-[#D9D28B] whitespace-nowrap">
-            Not Errors
-          </span>
+          <BrandLogo variant="dark-bg" className="h-8 w-auto" />
           <span className="text-xs text-[#F7F5E8]/70">অ্যাডমিন স্টুডিও</span>
         </div>
 
@@ -84,11 +83,9 @@ export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
           </div>
 
           <div className="h-5 mb-4 flex items-center justify-center">
-            {error ? (
+            {error && (
               <span className="text-xs text-red-300 font-medium">{error}</span>
-            ) : storedPin === '1234' ? (
-              <span className="text-xs text-[#D9D28B]/80">ডিফল্ট পিন: 1234 (সেটিংস থেকে পরিবর্তনযোগ্য)</span>
-            ) : null}
+            )}
           </div>
 
           {/* Numeric keypad */}

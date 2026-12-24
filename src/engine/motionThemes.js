@@ -37,7 +37,7 @@ export const MOTION_THEMES = {
     glowBlur: 0,
     glowColor: 'rgba(217, 210, 139, 0)',
     trackingExpand: 0.008,
-    defaultBgId: 'not-errors-forest',
+    defaultBgId: 'dusk-clouds',
     watermarkOpacity: 0.72,
     ruleColor: 'rgba(217, 210, 139, 0.85)',
   },
@@ -67,7 +67,7 @@ export const MOTION_THEMES = {
     glowBlur: 12,
     glowColor: 'rgba(0, 0, 0, 0.45)',
     trackingExpand: 0.0,
-    defaultBgId: 'solid-forest',
+    defaultBgId: 'loop-particles',
     watermarkOpacity: 0.78,
     ruleColor: 'rgba(217, 210, 139, 0.92)',
   },
@@ -110,23 +110,105 @@ export const HIGHLIGHT_STYLES = [
   { id: 'underline', name: 'গ্লো লাইন' },
 ];
 
-export const BACKGROUND_PRESETS = [
+/** Strictly Card backgrounds (1:1 square): pure white center + subtle pattern + high-visibility #254336 & #D9D28B edge glows. */
+export const CARD_BACKGROUND_PRESETS = [
   {
-    id: 'not-errors-forest',
-    name: 'ফরেস্ট ডার্ক',
-    type: 'gradient',
-    colors: ['#2e5243', '#254336', '#182b23'],
-    previewColor: '#254336',
+    id: 'card-soft-grid',
+    mode: 'card',
+    name: 'সফট গ্রিড',
+    type: 'ambient-white',
+    isLight: true,
+    pattern: 'square-grid',
+    patternAlpha: 0.06,
+    topGlow: { rgb: '37, 67, 54', alpha: 0.4, scaleX: 1.42, scaleY: 0.58, radiusRatio: 0.56 },
+    bottomGlow: { rgb: '217, 210, 139', alpha: 0.5, scaleX: 1.44, scaleY: 0.6, radiusRatio: 0.58 },
+    sideGlow: null,
+    innerRim: null,
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
   },
   {
-    id: 'solid-forest',
-    name: 'ম্যাট ফরেস্ট',
-    type: 'solid',
-    color: '#254336',
-    previewColor: '#254336',
+    id: 'card-medium-dot',
+    mode: 'card',
+    name: 'মিডিয়াম ডট',
+    type: 'ambient-white',
+    isLight: true,
+    pattern: 'dot-grid',
+    patternAlpha: 0.08,
+    topGlow: { rgb: '37, 67, 54', alpha: 0.58, scaleX: 1.46, scaleY: 0.62, radiusRatio: 0.6 },
+    bottomGlow: { rgb: '217, 210, 139', alpha: 0.68, scaleX: 1.48, scaleY: 0.64, radiusRatio: 0.62 },
+    sideGlow: null,
+    innerRim: null,
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
+  },
+  {
+    id: 'card-deep-grid',
+    mode: 'card',
+    name: 'ডিপ গ্রিড',
+    type: 'ambient-white',
+    isLight: true,
+    pattern: 'square-grid',
+    patternAlpha: 0.09,
+    topGlow: { rgb: '37, 67, 54', alpha: 0.78, scaleX: 1.56, scaleY: 0.68, radiusRatio: 0.64 },
+    bottomGlow: { rgb: '217, 210, 139', alpha: 0.85, scaleX: 1.58, scaleY: 0.7, radiusRatio: 0.66 },
+    sideGlow: null,
+    innerRim: null,
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
+  },
+  {
+    id: 'card-ultra-deep-emerald',
+    mode: 'card',
+    name: 'আল্ট্রা ডিপ এমারাল্ড',
+    type: 'ambient-white',
+    isLight: true,
+    pattern: 'fine-grid',
+    patternAlpha: 0.1,
+    topGlow: { rgb: '37, 67, 54', alpha: 0.94, scaleX: 1.62, scaleY: 0.66, radiusRatio: 0.64 },
+    bottomGlow: { rgb: '37, 67, 54', alpha: 0.92, scaleX: 1.62, scaleY: 0.66, radiusRatio: 0.64 },
+    sideGlow: { rgb: '37, 67, 54', alpha: 0.44 },
+    innerRim: { rgb: '217, 210, 139', alpha: 0.68 },
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
+  },
+  {
+    id: 'card-reverse-deep',
+    mode: 'card',
+    name: 'রিভার্স ডিপ',
+    type: 'ambient-white',
+    isLight: true,
+    pattern: 'diagonal-lines',
+    patternAlpha: 0.08,
+    topGlow: { rgb: '217, 210, 139', alpha: 0.88, scaleX: 1.58, scaleY: 0.66, radiusRatio: 0.64 },
+    bottomGlow: { rgb: '37, 67, 54', alpha: 0.9, scaleX: 1.6, scaleY: 0.66, radiusRatio: 0.64 },
+    sideGlow: null,
+    innerRim: null,
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
+  },
+];
+
+/** Strictly Video backgrounds: white brand canvas + bottom band, motion loops, sky/cloud/nature plates & dark cinema presets. */
+export const VIDEO_BACKGROUND_PRESETS = [
+  {
+    id: 'video-brand-white-band',
+    mode: 'video',
+    name: 'ব্র্যান্ড হোয়াইট',
+    type: 'video-brand-white',
+    isLight: true,
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
   },
   {
     id: 'dusk-clouds',
+    mode: 'video',
     name: 'গোধূলি মেঘ',
     type: 'image',
     src: bgDuskClouds,
@@ -134,6 +216,7 @@ export const BACKGROUND_PRESETS = [
   },
   {
     id: 'misty-nature',
+    mode: 'video',
     name: 'কুয়াশা বন',
     type: 'image',
     src: bgMistyNature,
@@ -141,6 +224,7 @@ export const BACKGROUND_PRESETS = [
   },
   {
     id: 'cinematic-bokeh',
+    mode: 'video',
     name: 'বৃষ্টির কাঁচ',
     type: 'image',
     src: bgCinematicBokeh,
@@ -148,6 +232,7 @@ export const BACKGROUND_PRESETS = [
   },
   {
     id: 'loop-sky',
+    mode: 'video',
     name: 'চলমান আকাশ',
     type: 'procedural',
     variant: 'clouds',
@@ -155,21 +240,94 @@ export const BACKGROUND_PRESETS = [
   },
   {
     id: 'loop-particles',
+    mode: 'video',
     name: 'নীরব ধূলিকণা',
     type: 'procedural',
     variant: 'dust',
     previewColor: '#1b3128',
   },
   {
-    id: 'midnight-gradient',
-    name: 'অবসিডিয়ান',
+    id: 'loop-aurora',
+    mode: 'video',
+    name: 'সিনেমা অরোরা',
+    type: 'procedural',
+    variant: 'aurora',
+    previewColor: '#1b3830',
+  },
+  {
+    id: 'loop-rain',
+    mode: 'video',
+    name: 'রাতের বৃষ্টি',
+    type: 'procedural',
+    variant: 'rain',
+    previewColor: '#14221d',
+  },
+  {
+    id: 'midnight-cinema',
+    mode: 'video',
+    name: 'ডার্ক সিনেমা',
     type: 'gradient',
-    colors: ['#18181f', '#0d0d12', '#19140d'],
-    previewColor: '#14141a',
+    colors: ['#141918', '#0d1110', '#18241e'],
+    previewColor: '#101614',
   },
 ];
 
+export const BACKGROUND_PRESETS = [
+  ...CARD_BACKGROUND_PRESETS,
+  ...VIDEO_BACKGROUND_PRESETS,
+];
+
 export const THEME_LIST = Object.values(MOTION_THEMES);
+
+/**
+ * Resolve all preset image `src` URLs safely against `import.meta.env.BASE_URL`.
+ * @param {any} preset
+ */
+function resolvePreset(preset) {
+  if (preset && preset.src) {
+    return { ...preset, src: resolveAssetUrl(preset.src) };
+  }
+  return preset;
+}
+
+/**
+ * Get background presets strictly filtered for the active mode (`card` or `video`).
+ * @param {'card' | 'video'} mode
+ */
+export function getBackgroundPresetsByMode(mode) {
+  const list = mode === 'card' ? CARD_BACKGROUND_PRESETS : VIDEO_BACKGROUND_PRESETS;
+  return list.map(resolvePreset);
+}
+
+/**
+ * Default background preset ID per mode.
+ * @param {'card' | 'video'} mode
+ */
+export function getDefaultBgForMode(mode) {
+  return mode === 'card' ? 'card-soft-grid' : 'video-brand-white-band';
+}
+
+/**
+ * Normalize legacy or mismatched background IDs into a valid preset ID for the given mode.
+ * Preserves `custom-video`, `custom-image`, and `custom-color`.
+ * @param {string | null | undefined} id
+ * @param {'card' | 'video'} mode
+ * @returns {string}
+ */
+export function normalizeBgForMode(id, mode) {
+  const safeId = typeof id === 'string' ? id : '';
+  if (safeId === 'custom-video' || safeId === 'custom-image' || safeId === 'custom-color') {
+    return safeId;
+  }
+  if (mode === 'card') {
+    if (CARD_BACKGROUND_PRESETS.some((b) => b.id === safeId)) return safeId;
+    return 'card-soft-grid';
+  }
+  if (VIDEO_BACKGROUND_PRESETS.some((b) => b.id === safeId)) return safeId;
+  if (safeId === 'midnight-gradient') return 'midnight-cinema';
+  if (safeId === 'not-errors-forest') return 'loop-particles';
+  return 'video-brand-white-band';
+}
 
 /**
  * Helper to resolve a theme safely.
@@ -180,13 +338,12 @@ export function getThemeById(id) {
 }
 
 /**
- * Helper to resolve a background preset safely.
+ * Helper to resolve a background preset strictly within the requested mode.
  * @param {string} id
+ * @param {'card' | 'video'} [mode]
  */
-export function getBackgroundById(id) {
-  const preset = BACKGROUND_PRESETS.find((b) => b.id === id) || BACKGROUND_PRESETS[0];
-  if (preset && preset.src) {
-    return { ...preset, src: resolveAssetUrl(preset.src) };
-  }
-  return preset;
+export function getBackgroundById(id, mode = 'video') {
+  const list = mode === 'card' ? CARD_BACKGROUND_PRESETS : VIDEO_BACKGROUND_PRESETS;
+  const preset = list.find((b) => b.id === id) || list[0];
+  return resolvePreset(preset);
 }

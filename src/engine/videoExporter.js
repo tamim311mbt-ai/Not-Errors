@@ -8,7 +8,12 @@
 
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { resolveAssetUrl } from './assetUrl.js';
-import { ensureImageLoaded, renderFrame } from './canvasDrawer.js';
+import {
+  BRAND_LOGO_FOR_DARK_BG,
+  BRAND_LOGO_FOR_LIGHT_BG,
+  ensureImageLoaded,
+  renderFrame,
+} from './canvasDrawer.js';
 import { getBackgroundById, getThemeById } from './motionThemes.js';
 
 /**
@@ -162,14 +167,19 @@ function seekVideoFrame(videoEl, targetTime) {
  */
 async function preloadRenderAssets(renderOptions) {
   const theme = getThemeById(renderOptions.themeId);
+  const bgMode = renderOptions.isStaticCard ? 'card' : 'video';
   if (renderOptions.bgId === 'custom-image' && renderOptions.customImageUrl) {
     await ensureImageLoaded(renderOptions.customImageUrl);
   } else {
-    const preset = getBackgroundById(renderOptions.bgId || theme.defaultBgId);
+    const preset = getBackgroundById(renderOptions.bgId || theme.defaultBgId, bgMode);
     if (preset.type === 'image' && preset.src) {
       await ensureImageLoaded(preset.src);
     }
   }
+  await Promise.all([
+    ensureImageLoaded(BRAND_LOGO_FOR_LIGHT_BG),
+    ensureImageLoaded(BRAND_LOGO_FOR_DARK_BG),
+  ]);
   if (document.fonts?.ready) {
     await document.fonts.ready;
   }
@@ -334,6 +344,7 @@ async function exportWithWebCodecs(params) {
         ...renderOptions,
         totalDuration,
         isStaticCard: false,
+        isExporting: true,
       });
 
       const vf = new VideoFrame(canvas, {
@@ -539,6 +550,7 @@ async function exportWithMediaRecorder(params) {
         ...renderOptions,
         totalDuration,
         isStaticCard: false,
+        isExporting: true,
       });
 
       const pct = Math.min(99, Math.round((t / Math.max(0.1, totalDuration)) * 100));
@@ -588,17 +600,24 @@ export async function exportVideoReel(params) {
 }
 
 /**
- * Render and trigger download of a crisp 1080×1920 PNG card frame.
+ * Render and trigger download of a crisp PNG card frame (default 1:1 1080×1080 for cards).
  */
-export async function exportSingleCardPng(renderOptions, time, filename = 'not-errors-card.png') {
+export async function exportSingleCardPng(
+  renderOptions,
+  time,
+  filename = 'not-errors-card.png',
+  dimensions = { width: 1080, height: 1080 }
+) {
   await preloadRenderAssets(renderOptions);
+  const targetW = dimensions?.width || 1080;
+  const targetH = dimensions?.height || 1080;
   const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1920;
+  canvas.width = targetW;
+  canvas.height = targetH;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('PNG এক্সপোর্টের জন্য ক্যানভাস তৈরি করা যায়নি।');
 
-  renderFrame(ctx, 1080, 1920, time, {
+  renderFrame(ctx, targetW, targetH, time, {
     ...renderOptions,
     isStaticCard: true,
     showProgressLine: false,

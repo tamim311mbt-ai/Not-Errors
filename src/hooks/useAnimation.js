@@ -8,6 +8,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
+  CARD_CANVAS_HEIGHT,
+  CARD_CANVAS_WIDTH,
   renderFrame,
   subscribeCanvasAssets,
 } from '../engine/canvasDrawer.js';
@@ -109,15 +111,19 @@ export function useAnimation({
     (t) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      if (canvas.width !== CANVAS_WIDTH || canvas.height !== CANVAS_HEIGHT) {
-        canvas.width = CANVAS_WIDTH;
-        canvas.height = CANVAS_HEIGHT;
+      const isCard = Boolean(optionsRef.current?.isStaticCard);
+      const targetW = isCard ? CARD_CANVAS_WIDTH : CANVAS_WIDTH;
+      const targetH = isCard ? CARD_CANVAS_HEIGHT : CANVAS_HEIGHT;
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      renderFrame(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, t, {
+      renderFrame(ctx, targetW, targetH, t, {
         ...optionsRef.current,
+        isPlaying: playingRef.current,
         customVideoEl: customVideoRef?.current || null,
         totalDuration: durationRef.current,
       });
@@ -133,18 +139,21 @@ export function useAnimation({
         onMediaLoadedRef.current?.(issueId);
         setAssetTick((n) => n + 1);
       } else if (type === 'error') {
+        const isLogo = typeof src === 'string' && src.includes('____-01_');
         onMediaErrorRef.current?.({
           id: issueId,
-          message: 'ব্যাকগ্রাউন্ড ছবি লোড করা যায়নি — বিকল্প ব্যাকগ্রাউন্ড দেখানো হচ্ছে।',
+          message: isLogo
+            ? 'লোগো ছবি লোড করা যায়নি — ফাইল পাথ পরীক্ষা করুন।'
+            : 'ব্যাকগ্রাউন্ড ছবি লোড করা যায়নি — বিকল্প ব্যাকগ্রাউন্ড দেখানো হচ্ছে।',
         });
       }
     });
   }, []);
 
-  // Keep canvas painted whenever cues, sync timestamps, currentTime, mode, colors, background, fonts, or assets change
+  // Keep canvas painted whenever cues, sync timestamps, currentTime, mode, colors, background, fonts, playback, or assets change
   useEffect(() => {
     drawAt(timeRef.current);
-  }, [renderOptions, totalDuration, fontsReady, currentTime, assetTick, drawAt]);
+  }, [renderOptions, totalDuration, fontsReady, currentTime, assetTick, isPlaying, drawAt]);
 
   // Main requestAnimationFrame loop
   useEffect(() => {

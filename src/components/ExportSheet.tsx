@@ -126,7 +126,10 @@ export function ExportSheet({
     setErrorMsg('');
     setPngBusy(true);
     try {
-      await exportSingleCardPng(renderOptions, currentTime, 'not-errors-card.png');
+      await exportSingleCardPng(renderOptions, currentTime, 'not-errors-card.png', {
+        width: 1080,
+        height: 1080,
+      });
     } catch (err: any) {
       setErrorMsg(err?.message || 'PNG কার্ড তৈরি করা যায়নি।');
     } finally {
@@ -142,10 +145,10 @@ export function ExportSheet({
         <div className="p-4 rounded-2xl bg-[#1b3128] border border-[#365d4c] space-y-2">
           <div className="text-sm font-semibold text-[#F7F5E8]">স্ট্যাটিক PNG কার্ড এক্সপোর্ট</div>
           <p className="text-xs text-[#F7F5E8]/70 leading-relaxed">
-            আপনার বর্তমান ৯:১৬ কার্ড ডিজাইনটি উচ্চ-রেজোলিউশন (1080×1920) PNG ইমেজ হিসেবে ডাউনলোড করুন।
+            আপনার বর্তমান ১:১ স্কয়ার কার্ড ডিজাইনটি উচ্চ-রেজোলিউশন (1080×1080) PNG ইমেজ হিসেবে ডাউনলোড করুন।
           </p>
           <div className="flex items-center justify-between pt-2 text-xs text-[#D9D28B] font-mono-time">
-            <span>1080 × 1920 px</span>
+            <span>1080 × 1080 px</span>
             <span>Anek Bangla</span>
           </div>
         </div>

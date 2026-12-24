@@ -12,6 +12,9 @@ interface SettingsSheetProps {
   onExportProjectJson: () => void;
   onImportProjectJson: (file: File) => void;
   onResetWorkspace: () => void;
+  activeMode: 'card' | 'video';
+  logoMode: 'auto' | 'light' | 'dark';
+  onChangeLogoMode: (mode: 'auto' | 'light' | 'dark') => void;
 }
 
 export function SettingsSheet({
@@ -25,6 +28,9 @@ export function SettingsSheet({
   onExportProjectJson,
   onImportProjectJson,
   onResetWorkspace,
+  activeMode,
+  logoMode,
+  onChangeLogoMode,
 }: SettingsSheetProps) {
   const [newPin, setNewPin] = useState('');
   const [pinMsg, setPinMsg] = useState('');
@@ -121,6 +127,45 @@ export function SettingsSheet({
                 এখনই স্টুডিও লক করুন
               </button>
             )}
+          </section>
+
+          <hr className="border-[#365d4c]/80" />
+
+          {/* Top-right Brand Logo Contrast Toggle (per mode) */}
+          <section className="space-y-2.5">
+            <div>
+              <h3 className="text-sm font-semibold text-[#F7F5E8]">
+                ব্র্যান্ড লোগো ({activeMode === 'card' ? 'কার্ড' : 'ভিডিও'})
+              </h3>
+              <p className="text-xs text-[#F7F5E8]/70 mt-0.5 leading-relaxed">
+                অটো মোডে নিচের মাঝখানের ব্যাকগ্রাউন্ডের উজ্জ্বলতা অনুযায়ী স্বয়ংক্রিয়ভাবে মানানসই লোগো বেছে নেয়।
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#1b3128] border border-[#365d4c]">
+              {(
+                [
+                  { id: 'auto', label: 'অটো' },
+                  { id: 'light', label: 'ডার্ক টেক্সট' },
+                  { id: 'dark', label: 'গোল্ড টেক্সট' },
+                ] as const
+              ).map((opt) => {
+                const active = logoMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onChangeLogoMode(opt.id)}
+                    className={`h-9 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#D9D28B] text-[#162920]'
+                        : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </section>
 
           <hr className="border-[#365d4c]/80" />

@@ -19,8 +19,14 @@ import { ScriptSyncPanel } from './components/ScriptSyncPanel';
 import { StylePanel } from './components/StylePanel';
 import { ExportSheet } from './components/ExportSheet';
 import { SettingsSheet } from './components/SettingsSheet';
+import { BrandLogo } from './components/BrandLogo';
 import { resolveAssetUrl } from './engine/assetUrl.js';
-import { getThemeById } from './engine/motionThemes.js';
+import {
+  getBackgroundById,
+  getDefaultBgForMode,
+  getThemeById,
+  normalizeBgForMode,
+} from './engine/motionThemes.js';
 import { analyzeAudioWaveform } from './engine/audioWaveform.js';
 import {
   DEFAULT_SCRIPT,
@@ -79,10 +85,13 @@ interface DraftState {
   wordsPerScreen: number;
   currentTime: number;
   chunkOffsets: Record<string, number>;
+  logoMode: 'auto' | 'light' | 'dark';
 }
 
 interface WorkspaceState {
   activeMode: WorkspaceMode;
+  cardBackground: string;
+  videoBackground: string;
   drafts: {
     video: DraftState;
     card: DraftState;
@@ -118,14 +127,14 @@ const DEFAULT_VIDEO_DRAFT: DraftState = {
   importedFormat: 'none',
   importedFileName: null,
   themeId: 'documentary',
-  highlightStyle: 'marker',
-  bgId: 'not-errors-forest',
+  highlightStyle: 'pill',
+  bgId: 'video-brand-white-band',
   bgColor: null,
-  textColor: null,
-  accentColor: null,
+  textColor: '#162920',
+  accentColor: '#254336',
   fontFamily: 'Anek Bangla',
   fontScale: 1,
-  vignetteStrength: 0.58,
+  vignetteStrength: 0,
   motionIntensity: 1,
   watermarkText: 'Not Errors',
   kickerText: 'ভাবনার কথা · ০১',
@@ -135,6 +144,7 @@ const DEFAULT_VIDEO_DRAFT: DraftState = {
   wordsPerScreen: 0,
   currentTime: 0.6,
   chunkOffsets: {},
+  logoMode: 'auto',
 };
 
 const DEFAULT_CARD_DRAFT: DraftState = {
@@ -145,13 +155,13 @@ const DEFAULT_CARD_DRAFT: DraftState = {
   importedFileName: null,
   themeId: 'documentary',
   highlightStyle: 'marker',
-  bgId: 'solid-forest',
-  bgColor: '#254336',
-  textColor: '#F7F5E8',
-  accentColor: '#D9D28B',
+  bgId: 'card-soft-grid',
+  bgColor: null,
+  textColor: '#162920',
+  accentColor: '#254336',
   fontFamily: 'Anek Bangla',
   fontScale: 1.04,
-  vignetteStrength: 0.52,
+  vignetteStrength: 0,
   motionIntensity: 0,
   watermarkText: 'Not Errors',
   kickerText: 'আজকের ভাবনা',
@@ -161,11 +171,14 @@ const DEFAULT_CARD_DRAFT: DraftState = {
   wordsPerScreen: 0,
   currentTime: 0,
   chunkOffsets: {},
+  logoMode: 'auto',
 };
 
 function createDefaultWorkspace(): WorkspaceState {
   return {
     activeMode: 'video',
+    cardBackground: getDefaultBgForMode('card'),
+    videoBackground: getDefaultBgForMode('video'),
     drafts: {
       video: { ...DEFAULT_VIDEO_DRAFT },
       card: { ...DEFAULT_CARD_DRAFT },
@@ -173,16 +186,21 @@ function createDefaultWorkspace(): WorkspaceState {
   };
 }
 
-function normalizeDraft(raw: any, fallback: DraftState): DraftState {
+function normalizeDraft(raw: any, fallback: DraftState, mode: WorkspaceMode): DraftState {
   if (!raw || typeof raw !== 'object') return { ...fallback };
   return {
     ...fallback,
     ...raw,
+    bgId: normalizeBgForMode(raw.bgId, mode),
     fontFamily: typeof raw.fontFamily === 'string' && raw.fontFamily.trim() ? raw.fontFamily : 'Anek Bangla',
     currentTime: typeof raw.currentTime === 'number' && Number.isFinite(raw.currentTime) ? Math.max(0, raw.currentTime) : fallback.currentTime,
     chunkOffsets: raw.chunkOffsets && typeof raw.chunkOffsets === 'object' ? raw.chunkOffsets : {},
     tapTimestamps: Array.isArray(raw.tapTimestamps) ? raw.tapTimestamps : [],
     importedCues: Array.isArray(raw.importedCues) ? raw.importedCues : [],
+    logoMode:
+      raw.logoMode === 'light' || raw.logoMode === 'dark' || raw.logoMode === 'auto'
+        ? raw.logoMode
+        : 'auto',
   };
 }
 
@@ -192,11 +210,36 @@ function loadStoredWorkspace(): WorkspaceState {
     if (raw) {
       const parsed = JSON.parse(raw);
       const activeMode: WorkspaceMode = parsed?.activeMode === 'card' ? 'card' : 'video';
+      const videoDraft = normalizeDraft(parsed?.drafts?.video, DEFAULT_VIDEO_DRAFT, 'video');
+      const cardDraft = normalizeDraft(parsed?.drafts?.card, DEFAULT_CARD_DRAFT, 'card');
+      const rawCardBg = parsed?.cardBackground || parsed?.drafts?.card?.bgId;
+      const cardBackground = normalizeBgForMode(rawCardBg, 'card');
+      const videoBackground = normalizeBgForMode(parsed?.videoBackground || videoDraft.bgId, 'video');
+      const cardPreset =
+        cardBackground !== 'custom-video' &&
+        cardBackground !== 'custom-image' &&
+        cardBackground !== 'custom-color'
+          ? getBackgroundById(cardBackground, 'card')
+          : null;
+      const migratedFromDeletedCardBg =
+        Boolean(cardPreset?.isLight) && rawCardBg && rawCardBg !== cardBackground;
+      const safeCardDraft: DraftState = migratedFromDeletedCardBg
+        ? {
+            ...cardDraft,
+            bgId: cardBackground,
+            bgColor: null,
+            textColor: cardPreset?.defaultTextColor || '#162920',
+            accentColor: cardPreset?.defaultAccentColor || '#254336',
+            vignetteStrength: 0,
+          }
+        : { ...cardDraft, bgId: cardBackground };
       return {
         activeMode,
+        cardBackground,
+        videoBackground,
         drafts: {
-          video: normalizeDraft(parsed?.drafts?.video, DEFAULT_VIDEO_DRAFT),
-          card: normalizeDraft(parsed?.drafts?.card, DEFAULT_CARD_DRAFT),
+          video: { ...videoDraft, bgId: videoBackground },
+          card: safeCardDraft,
         },
       };
     }
@@ -205,10 +248,13 @@ function loadStoredWorkspace(): WorkspaceState {
     const legacyRaw = localStorage.getItem(STORAGE_KEYS.legacyProject);
     if (legacyRaw) {
       const legacyParsed = JSON.parse(legacyRaw);
+      const videoDraft = normalizeDraft(legacyParsed, DEFAULT_VIDEO_DRAFT, 'video');
       return {
         activeMode: 'video',
+        cardBackground: getDefaultBgForMode('card'),
+        videoBackground: normalizeBgForMode(videoDraft.bgId, 'video'),
         drafts: {
-          video: normalizeDraft(legacyParsed, DEFAULT_VIDEO_DRAFT),
+          video: videoDraft,
           card: { ...DEFAULT_CARD_DRAFT },
         },
       };
@@ -229,9 +275,9 @@ export default function App() {
   // Client-side Admin PIN UI lock (stored locally in localStorage — not server auth)
   const [storedPin, setStoredPin] = useState<string>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEYS.pin) || localStorage.getItem('kathareel_admin_pin') || '1234';
+      return localStorage.getItem(STORAGE_KEYS.pin) || '0000';
     } catch {
-      return '1234';
+      return '0000';
     }
   });
   const [pinEnabled, setPinEnabled] = useState<boolean>(() => {
@@ -251,10 +297,11 @@ export default function App() {
     }
   });
 
-  // Shared workspace state with separate auto-saved draft slots for `video` and `card`
+  // Shared workspace state with separate auto-saved draft slots & backgrounds for `video` and `card`
   const [workspace, setWorkspace] = useState<WorkspaceState>(loadStoredWorkspace);
   const activeMode = workspace.activeMode;
   const project = workspace.drafts[activeMode];
+  const activeBgId = activeMode === 'card' ? workspace.cardBackground : workspace.videoBackground;
 
   // Separate ephemeral media slots per mode so switching never loses uploads
   const [mediaByMode, setMediaByMode] = useState<{ video: ModeMediaSlot; card: ModeMediaSlot }>({
@@ -281,16 +328,87 @@ export default function App() {
   const mediaByModeRef = useRef(mediaByMode);
   mediaByModeRef.current = mediaByMode;
 
+  const setModeBackground = useCallback(
+    (mode: WorkspaceMode, bgId: string, bgColor?: string | null) => {
+      const normalized = normalizeBgForMode(bgId, mode);
+      setWorkspace((prev) => {
+        const currentDraft = prev.drafts[mode];
+        let nextTextColor = currentDraft.textColor;
+        let nextAccentColor = currentDraft.accentColor;
+        let nextVignette = currentDraft.vignetteStrength;
+        let nextBgColor = bgColor !== undefined ? bgColor : currentDraft.bgColor;
+
+        if (
+          normalized !== 'custom-video' &&
+          normalized !== 'custom-image' &&
+          normalized !== 'custom-color'
+        ) {
+          const prevPreset =
+            currentDraft.bgId !== 'custom-video' &&
+            currentDraft.bgId !== 'custom-image' &&
+            currentDraft.bgId !== 'custom-color'
+              ? getBackgroundById(currentDraft.bgId, mode)
+              : null;
+          const nextPreset = getBackgroundById(normalized, mode);
+
+          if (nextPreset?.isLight) {
+            // Auto-switch to dark crisp ink & forest green accent on white-center presets
+            nextTextColor = nextPreset.defaultTextColor || '#162920';
+            nextAccentColor = nextPreset.defaultAccentColor || '#254336';
+            nextVignette = 0;
+            nextBgColor = null;
+          } else if (prevPreset?.isLight) {
+            // Restore light cream ink & gold accent when switching back to a dark preset
+            if (currentDraft.textColor === '#162920' || !currentDraft.textColor) {
+              nextTextColor = '#F7F5E8';
+            }
+            if (currentDraft.accentColor === '#254336' || !currentDraft.accentColor) {
+              nextAccentColor = '#D9D28B';
+            }
+            if (currentDraft.vignetteStrength === 0) {
+              nextVignette = mode === 'card' ? 0.52 : 0.58;
+            }
+            nextBgColor = null;
+          }
+        }
+
+        return {
+          ...prev,
+          cardBackground: mode === 'card' ? normalized : prev.cardBackground,
+          videoBackground: mode === 'video' ? normalized : prev.videoBackground,
+          drafts: {
+            ...prev.drafts,
+            [mode]: {
+              ...currentDraft,
+              bgId: normalized,
+              bgColor: nextBgColor,
+              textColor: nextTextColor,
+              accentColor: nextAccentColor,
+              vignetteStrength: nextVignette,
+            },
+          },
+        };
+      });
+    },
+    []
+  );
+
   const updateDraft = useCallback(
     (mode: WorkspaceMode, updater: DraftState | ((prev: DraftState) => DraftState)) => {
       setWorkspace((prev) => {
         const current = prev.drafts[mode];
         const next = typeof updater === 'function' ? updater(current) : updater;
+        const normalizedBg = normalizeBgForMode(next.bgId, mode);
         return {
           ...prev,
+          cardBackground: mode === 'card' ? normalizedBg : prev.cardBackground,
+          videoBackground: mode === 'video' ? normalizedBg : prev.videoBackground,
           drafts: {
             ...prev.drafts,
-            [mode]: next,
+            [mode]: {
+              ...next,
+              bgId: normalizedBg,
+            },
           },
         };
       });
@@ -489,7 +607,7 @@ export default function App() {
       fallbackStaticCue,
       themeId: project.themeId,
       highlightStyle: project.highlightStyle,
-      bgId: project.bgId,
+      bgId: activeBgId,
       bgColor: project.bgColor,
       textColor: project.textColor,
       accentColor: project.accentColor,
@@ -502,8 +620,9 @@ export default function App() {
       kickerText: project.kickerText,
       showProgressLine: activeMode === 'card' ? false : project.showProgressLine,
       kineticMode: project.kineticMode,
+      logoMode: project.logoMode || 'auto',
     }),
-    [activeMode, cues, fallbackStaticCue, totalDuration, project, activeMedia.customImageUrl]
+    [activeMode, activeBgId, cues, fallbackStaticCue, totalDuration, project, activeMedia.customImageUrl]
   );
 
   const {
@@ -556,6 +675,7 @@ export default function App() {
     const incomingTime = workspace.drafts[nextMode].currentTime || 0;
 
     setWorkspace((prev) => ({
+      ...prev,
       activeMode: nextMode,
       drafts: {
         ...prev.drafts,
@@ -645,7 +765,7 @@ export default function App() {
 
   // Upload custom background loop video or photo for current mode
   const handleUploadCustomBg = (file: File) => {
-    const isVideo = file.type.startsWith('video/');
+    const isVideo = file.type.startsWith('video/') && activeMode === 'video';
     const url = URL.createObjectURL(file);
 
     if (isVideo) {
@@ -656,7 +776,7 @@ export default function App() {
         customVideoUrl: url,
         customMediaName: file.name,
       }));
-      setProject((p) => ({ ...p, bgId: 'custom-video' }));
+      setModeBackground(activeMode, 'custom-video');
       showToast('লুপ ভিডিও ব্যাকগ্রাউন্ডে যুক্ত হয়েছে');
     } else {
       if (activeMedia.customImageUrl) URL.revokeObjectURL(activeMedia.customImageUrl);
@@ -665,7 +785,7 @@ export default function App() {
         customImageUrl: url,
         customMediaName: file.name,
       }));
-      setProject((p) => ({ ...p, bgId: 'custom-image' }));
+      setModeBackground(activeMode, 'custom-image');
       showToast('ছবি ব্যাকগ্রাউন্ডে যুক্ত হয়েছে');
     }
   };
@@ -681,22 +801,26 @@ export default function App() {
       customImageUrl: null,
       customMediaName: null,
     }));
-    setProject((p) => ({ ...p, bgId: theme.defaultBgId }));
+    const fallbackBg = getDefaultBgForMode(activeMode);
+    setModeBackground(activeMode, fallbackBg);
   };
 
-  // Theme change updates default highlight & vignette cleanly
+  // Theme change updates typography/highlight cleanly without overwriting chosen Card or Video backgrounds
   const handleSelectTheme = (themeId: string) => {
     const theme = getThemeById(themeId);
-    setProject((prev) => ({
-      ...prev,
-      themeId,
-      highlightStyle: theme.defaultHighlightStyle,
-      vignetteStrength: theme.vignetteStrength,
-      bgId:
-        prev.bgId === 'custom-video' || prev.bgId === 'custom-image' || prev.bgId === 'custom-color'
-          ? prev.bgId
-          : theme.defaultBgId,
-    }));
+    setProject((prev) => {
+      const isCurrentLight =
+        prev.bgId !== 'custom-video' &&
+        prev.bgId !== 'custom-image' &&
+        prev.bgId !== 'custom-color' &&
+        Boolean(getBackgroundById(prev.bgId, activeMode)?.isLight);
+      return {
+        ...prev,
+        themeId,
+        highlightStyle: theme.defaultHighlightStyle,
+        vignetteStrength: isCurrentLight ? 0 : theme.vignetteStrength,
+      };
+    });
   };
 
   // Primary sync source: Import SRT / JSON (`[{ id, start, end, text }]`) or plain `.txt` script
@@ -929,6 +1053,8 @@ export default function App() {
 
   // Quick PNG card capture
   const handleQuickPng = async () => {
+    const isCard = activeMode === 'card';
+    const dims = isCard ? { width: 1080, height: 1080 } : { width: 1080, height: 1920 };
     try {
       await exportSingleCardPng(
         {
@@ -937,9 +1063,10 @@ export default function App() {
           customVideoEl: customVideoRef.current,
         },
         currentTime,
-        activeMode === 'card' ? 'not-errors-card.png' : 'not-errors-frame.png'
+        isCard ? 'not-errors-card.png' : 'not-errors-frame.png',
+        dims
       );
-      showToast('PNG কার্ড সেভ হয়েছে (1080×1920)');
+      showToast(isCard ? 'PNG কার্ড সেভ হয়েছে (1080×1080)' : 'PNG ফ্রেম সেভ হয়েছে (1080×1920)');
     } catch {
       showToast('PNG ফ্রেম তৈরি করা যায়নি');
     }
@@ -958,18 +1085,24 @@ export default function App() {
       const parsed = JSON.parse(text);
       if (parsed?.drafts?.video || parsed?.drafts?.card) {
         const nextMode: WorkspaceMode = parsed.activeMode === 'card' ? 'card' : 'video';
+        const videoDraft = normalizeDraft(parsed.drafts.video, DEFAULT_VIDEO_DRAFT, 'video');
+        const cardDraft = normalizeDraft(parsed.drafts.card, DEFAULT_CARD_DRAFT, 'card');
+        const cardBackground = normalizeBgForMode(parsed.cardBackground || cardDraft.bgId, 'card');
+        const videoBackground = normalizeBgForMode(parsed.videoBackground || videoDraft.bgId, 'video');
         const nextWs: WorkspaceState = {
           activeMode: nextMode,
+          cardBackground,
+          videoBackground,
           drafts: {
-            video: normalizeDraft(parsed.drafts.video, DEFAULT_VIDEO_DRAFT),
-            card: normalizeDraft(parsed.drafts.card, DEFAULT_CARD_DRAFT),
+            video: { ...videoDraft, bgId: videoBackground },
+            card: { ...cardDraft, bgId: cardBackground },
           },
         };
         setWorkspace(nextWs);
         seek(nextWs.drafts[nextMode].currentTime || 0);
         showToast('ওয়ার্কস্পেস লোড হয়েছে');
       } else if (typeof parsed?.script === 'string') {
-        setProject((prev) => normalizeDraft(parsed, prev));
+        setProject((prev) => normalizeDraft(parsed, prev, activeMode));
         showToast('ড্রাফট লোড হয়েছে');
       } else {
         showToast('সঠিক প্রজেক্ট JSON ফাইল নয়');
@@ -1021,7 +1154,7 @@ export default function App() {
   };
 
   const handleResetPin = () => {
-    setStoredPin('1234');
+    setStoredPin('0000');
     setPinEnabled(false);
     try {
       localStorage.removeItem(STORAGE_KEYS.pin);
@@ -1110,9 +1243,7 @@ export default function App() {
         {/* Compact Top Bar with Video / Card Mode Switcher & Draft Reset */}
         <header className="h-12 md:h-13 px-3 md:px-6 flex items-center justify-between gap-2 border-b border-[#365d4c] bg-[#254336] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="text-base md:text-lg font-bold tracking-tight text-[#D9D28B] whitespace-nowrap">
-              Not Errors
-            </span>
+            <BrandLogo variant="dark-bg" className="h-7 md:h-8 w-auto shrink-0" />
           </div>
 
           {/* Non-unmounting Mode Switcher: Video <-> Card */}
@@ -1388,9 +1519,10 @@ export default function App() {
               } ${isStyleVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
             >
               <StylePanel
+                mode={activeMode}
                 themeId={project.themeId}
                 highlightStyle={project.highlightStyle}
-                bgId={project.bgId}
+                bgId={activeBgId}
                 bgColor={project.bgColor}
                 textColor={project.textColor}
                 accentColor={project.accentColor}
@@ -1408,13 +1540,23 @@ export default function App() {
                 onSelectHighlightStyle={(highlightStyle) =>
                   setProject((p) => ({ ...p, highlightStyle }))
                 }
-                onSelectBg={(bgId) => setProject((p) => ({ ...p, bgId, bgColor: bgId === 'custom-color' ? p.bgColor || '#254336' : null }))}
+                onSelectBg={(bgId) =>
+                  setModeBackground(
+                    activeMode,
+                    bgId,
+                    bgId === 'custom-color' ? project.bgColor || '#254336' : null
+                  )
+                }
                 onChangeBgColor={(bgColor) =>
-                  setProject((p) => ({
-                    ...p,
-                    bgColor,
-                    bgId: bgColor ? 'custom-color' : getThemeById(p.themeId).defaultBgId,
-                  }))
+                  setModeBackground(
+                    activeMode,
+                    bgColor
+                      ? 'custom-color'
+                      : activeMode === 'card'
+                      ? getDefaultBgForMode('card')
+                      : normalizeBgForMode(getThemeById(project.themeId).defaultBgId, 'video'),
+                    bgColor
+                  )
                 }
                 onChangeTextColor={(textColor) => setProject((p) => ({ ...p, textColor }))}
                 onChangeAccentColor={(accentColor) => setProject((p) => ({ ...p, accentColor }))}
@@ -1440,6 +1582,8 @@ export default function App() {
                 onToggleAutoKeywords={(autoKeywords) =>
                   setProject((p) => ({ ...p, autoKeywords }))
                 }
+                logoMode={project.logoMode || 'auto'}
+                onChangeLogoMode={(logoMode) => setProject((p) => ({ ...p, logoMode }))}
               />
             </div>
 
@@ -1515,6 +1659,9 @@ export default function App() {
           onExportProjectJson={handleExportProjectJson}
           onImportProjectJson={handleImportProjectJson}
           onResetWorkspace={handleResetAllWorkspace}
+          activeMode={activeMode}
+          logoMode={project.logoMode || 'auto'}
+          onChangeLogoMode={(logoMode) => setProject((p) => ({ ...p, logoMode }))}
         />
       </div>
     </div>
