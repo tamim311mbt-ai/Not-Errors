@@ -385,7 +385,7 @@ function pickContrastInk(hex) {
   const g = parseInt(full.slice(2, 4), 16);
   const b = parseInt(full.slice(4, 6), 16);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.56 ? '#254336' : '#F7F5E8';
+  return luminance > 0.56 ? '#162920' : '#F7F5E8';
 }
 
 /**
@@ -397,63 +397,67 @@ function makeFont(weight, px, fontFamily = 'Anek Bangla') {
 }
 
 /**
- * Layer 3: Draw animated highlight shape expanding left-to-right behind a key word run.
+ * Layer 3: Draw aligned 0deg highlight shape behind active Bangla word(s).
+ * Coordinates come directly from the exact token `x`, `y`, `width`, and `rowHeight`
+ * clamped cleanly inside the row so neighboring lines never overlap.
  */
 function drawHighlightShape(ctx, style, rect, progress, theme, scale) {
   const p = clamp01(progress);
   if (p <= 0.001) return;
 
-  const { x, y, w, h } = rect;
-  const padX = Math.max(12 * scale, h * 0.22);
-  const padY = Math.max(8 * scale, h * 0.11);
+  const { x, y, w, h, rowTop, rowBottom, fontSize } = rect;
+  const padX = Math.max(10 * scale, (fontSize || h) * 0.2);
+  const padY = Math.max(6 * scale, (fontSize || h) * 0.14);
+
   const bx = x - padX;
-  const by = y - padY;
   const bw = w + padX * 2;
-  const bh = h + padY * 2;
+  const rawTop = y - padY;
+  const rawBottom = y + h + padY;
+  const safeGap = Math.max(3 * scale, 4 * scale);
+  const by = typeof rowTop === 'number' ? Math.max(rowTop + safeGap, rawTop) : rawTop;
+  const bottom =
+    typeof rowBottom === 'number' ? Math.min(rowBottom - safeGap, rawBottom) : rawBottom;
+  const bh = Math.max(h * 0.85, bottom - by);
+  const radius = Math.min(bh / 2, 8 * scale);
 
   ctx.save();
 
   if (style === 'pill') {
-    const animW = Math.max(10 * scale, bw * p);
+    const animW = Math.max(radius * 2, bw * p);
     ctx.fillStyle = theme.accent;
     roundRectPath(ctx, bx, by, animW, bh, bh * 0.48);
     ctx.fill();
   } else if (style === 'box') {
-    const animW = Math.max(10 * scale, bw * p);
+    const animW = Math.max(radius * 2, bw * p);
     ctx.fillStyle = theme.accent;
-    ctx.shadowColor = 'rgba(0,0,0,0.34)';
-    ctx.shadowBlur = 22 * scale;
-    ctx.shadowOffsetY = 8 * scale;
-    roundRectPath(ctx, bx, by, animW, bh, 14 * scale);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+    ctx.shadowBlur = 16 * scale;
+    ctx.shadowOffsetY = 5 * scale;
+    roundRectPath(ctx, bx, by, animW, bh, radius);
     ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-    ctx.lineWidth = 2 * scale;
+    ctx.strokeStyle = 'rgba(22, 41, 32, 0.16)';
+    ctx.lineWidth = Math.max(1, 1.5 * scale);
     ctx.stroke();
   } else if (style === 'marker') {
-    // Organic angled marker brush wipe behind text
-    const cx = bx + bw / 2;
-    const cy = by + bh / 2;
-    ctx.translate(cx, cy);
-    ctx.rotate(-0.018);
-    ctx.translate(-cx, -cy);
-
+    // Crisp 0deg rounded rectangle (subtle 8px corners) directly behind active Bangla word(s)
+    const sweepW = Math.max(radius * 2, bw * p);
     ctx.fillStyle = theme.accent;
-    ctx.globalAlpha = 0.94;
-    const sweepW = Math.max(12 * scale, (bw + 10 * scale) * p);
-    const topY = by + bh * 0.12;
-    const brushH = bh * 0.84;
-    roundRectPath(ctx, bx - 5 * scale, topY, sweepW, brushH, 9 * scale);
+    ctx.globalAlpha = 0.96;
+    roundRectPath(ctx, bx, by, sweepW, bh, radius);
     ctx.fill();
   } else {
-    // Glow underline expanding left-to-right
-    const lineY = y + h + 8 * scale;
-    const lineH = Math.max(5 * scale, 8 * scale);
-    const animW = (w + 10 * scale) * p;
+    // Clean glow underline positioned neatly below Bangla descenders without hitting next row
+    const lineY = Math.min(
+      typeof rowBottom === 'number' ? rowBottom - 8 * scale : y + h + 6 * scale,
+      y + h + 5 * scale
+    );
+    const lineH = Math.max(4 * scale, 7 * scale);
+    const animW = Math.max(lineH, bw * p);
     ctx.fillStyle = theme.accent;
     ctx.shadowColor = theme.accent === '#F7F5E8' ? 'rgba(217, 210, 139, 0.85)' : theme.accent;
-    ctx.shadowBlur = 24 * scale;
-    roundRectPath(ctx, x - 5 * scale, lineY, animW, lineH, lineH / 2);
+    ctx.shadowBlur = 18 * scale;
+    roundRectPath(ctx, bx, lineY, animW, lineH, lineH / 2);
     ctx.fill();
   }
 
@@ -490,21 +494,45 @@ function layoutKineticRows(ctx, tokens, options) {
 
   const measuredTokens = tokens.map((tk) => {
     const isEmph = tk.highlight && (isSplitSize || preset === 'punch-scale' || preset === 'highlight-sweep');
-    const size = tk.highlight ? (isSplitSize ? emphasisSize : normalSize * 1.06) : normalSize;
+    const size = tk.highlight ? (isSplitSize ? emphasisSize : normalSize * 1.04) : normalSize;
     const weight = tk.highlight ? emphasisWeight : normalWeight;
     ctx.font = makeFont(weight, size, theme.fontFamily);
-    const w = ctx.measureText(tk.text).width;
-    const spaceAfter = ctx.measureText(' ').width * (tk.highlight ? 1.2 : 1.12);
+    ctx.textBaseline = 'alphabetic';
+    const metrics = ctx.measureText(tk.text);
+    const w = metrics.width;
+    // Measure actual Bangla ascenders (ি ী ঁ র্ matra) & descenders (ু ূ ৃ) with balanced optical floors
+    const measuredAsc =
+      Number.isFinite(metrics.actualBoundingBoxAscent) && metrics.actualBoundingBoxAscent > 0
+        ? metrics.actualBoundingBoxAscent
+        : 0;
+    const measuredDesc =
+      Number.isFinite(metrics.actualBoundingBoxDescent) && metrics.actualBoundingBoxDescent > 0
+        ? metrics.actualBoundingBoxDescent
+        : 0;
+    const ascent = Math.max(measuredAsc, size * 0.72);
+    const descent = Math.max(measuredDesc, size * 0.24);
+    const visualH = ascent + descent;
+    const spaceAfter = ctx.measureText(' ').width * (tk.highlight ? 1.24 : 1.12);
     return {
       ...tk,
       fontSize: size,
       fontWeight: weight,
       width: w,
       spaceAfter,
-      visualH: size * 1.14,
+      ascent,
+      descent,
+      visualH,
       isBig: isEmph && isSplitSize,
     };
   });
+
+  const computeRowHeight = (rowTokens) => {
+    const maxFont = Math.max(...rowTokens.map((c) => c.fontSize));
+    const maxVisual = Math.max(...rowTokens.map((c) => c.visualH));
+    const hasHl = rowTokens.some((c) => c.highlight);
+    const baseRatio = isSplitSize ? 1.38 : Math.max(theme.lineHeightRatio, hasHl ? 1.54 : 1.44);
+    return Math.max(maxFont * baseRatio, maxVisual + maxFont * (hasHl ? 0.52 : 0.36));
+  };
 
   /** @type {Array<{ tokens: typeof measuredTokens, lineWidth: number, rowHeight: number, align: 'left' | 'center' | 'right' }>} */
   const rows = [];
@@ -517,10 +545,10 @@ function layoutKineticRows(ctx, tokens, options) {
 
     for (const tk of measuredTokens) {
       const breakForSwitch = tk.highlight !== prevHighlight && current.length > 0;
-      const needed = current.length === 0 ? tk.width : tk.spaceAfter + tk.width;
+      const gap = current.length === 0 ? 0 : current[current.length - 1].spaceAfter;
+      const needed = gap + tk.width;
       if (breakForSwitch || (current.length > 0 && currentW + needed > maxLineWidth)) {
-        const rowH = Math.max(...current.map((c) => c.fontSize)) * 1.32;
-        rows.push({ tokens: current, lineWidth: currentW, rowHeight: rowH, align: 'center' });
+        rows.push({ tokens: current, lineWidth: currentW, rowHeight: computeRowHeight(current), align: 'center' });
         current = [tk];
         currentW = tk.width;
       } else {
@@ -530,8 +558,7 @@ function layoutKineticRows(ctx, tokens, options) {
       prevHighlight = tk.highlight;
     }
     if (current.length) {
-      const rowH = Math.max(...current.map((c) => c.fontSize)) * 1.32;
-      rows.push({ tokens: current, lineWidth: currentW, rowHeight: rowH, align: 'center' });
+      rows.push({ tokens: current, lineWidth: currentW, rowHeight: computeRowHeight(current), align: 'center' });
     }
   } else {
     // Standard smart wrap with optional offset-split alternating row alignment
@@ -539,10 +566,10 @@ function layoutKineticRows(ctx, tokens, options) {
     let currentW = 0;
 
     for (const tk of measuredTokens) {
-      const needed = current.length === 0 ? tk.width : tk.spaceAfter + tk.width;
+      const gap = current.length === 0 ? 0 : current[current.length - 1].spaceAfter;
+      const needed = gap + tk.width;
       if (current.length > 0 && currentW + needed > maxLineWidth) {
-        const rowH = Math.max(...current.map((c) => c.fontSize)) * (isSplitSize ? 1.28 : theme.lineHeightRatio);
-        rows.push({ tokens: current, lineWidth: currentW, rowHeight: rowH, align: 'center' });
+        rows.push({ tokens: current, lineWidth: currentW, rowHeight: computeRowHeight(current), align: 'center' });
         current = [tk];
         currentW = tk.width;
       } else {
@@ -551,8 +578,7 @@ function layoutKineticRows(ctx, tokens, options) {
       }
     }
     if (current.length) {
-      const rowH = Math.max(...current.map((c) => c.fontSize)) * (isSplitSize ? 1.28 : theme.lineHeightRatio);
-      rows.push({ tokens: current, lineWidth: currentW, rowHeight: rowH, align: 'center' });
+      rows.push({ tokens: current, lineWidth: currentW, rowHeight: computeRowHeight(current), align: 'center' });
     }
 
     // Offset Split alignment when there are multiple lines
@@ -567,7 +593,7 @@ function layoutKineticRows(ctx, tokens, options) {
 }
 
 /**
- * Group contiguous highlighted tokens on a row so multi-word phrases get one seamless sweep shape.
+ * Group contiguous highlighted tokens on a row so multi-word phrases get one clean 0deg box.
  */
 function buildHighlightRuns(positionedTokens) {
   const runs = [];
@@ -578,16 +604,20 @@ function buildHighlightRuns(positionedTokens) {
         active = {
           startX: item.x,
           endX: item.x + item.width,
-          y: item.y,
-          h: item.visualH,
-          bottomY: item.y + item.visualH,
+          y: item.boxTop,
+          bottomY: item.boxBottom,
+          h: item.boxBottom - item.boxTop,
+          fontSize: item.fontSize,
           firstIdx: item.index,
+          tokens: [item],
         };
       } else {
         active.endX = item.x + item.width;
-        active.y = Math.min(active.y, item.y);
-        active.bottomY = Math.max(active.bottomY, item.y + item.visualH);
+        active.y = Math.min(active.y, item.boxTop);
+        active.bottomY = Math.max(active.bottomY, item.boxBottom);
         active.h = active.bottomY - active.y;
+        active.fontSize = Math.max(active.fontSize, item.fontSize);
+        active.tokens.push(item);
       }
     } else if (active) {
       runs.push(active);
@@ -780,16 +810,24 @@ export function renderFrame(ctx, width, height, time, options) {
       if (row.align === 'left') lineStartX = sideMargin;
       if (row.align === 'right') lineStartX = width - sideMargin - row.lineWidth;
 
-      // Compute exact positioned token boxes sharing a crisp optical baseline
-      const maxVisualH = Math.max(...row.tokens.map((t) => t.visualH));
+      // Compute exact shared alphabetic baseline & token bounding boxes centered cleanly inside `row.rowHeight`
+      const maxAscent = Math.max(...row.tokens.map((t) => t.ascent));
+      const maxDescent = Math.max(...row.tokens.map((t) => t.descent));
+      const opticalHeight = maxAscent + maxDescent;
+      const baselineY = rowY + (row.rowHeight - opticalHeight) / 2 + maxAscent;
+
       let cursorX = lineStartX;
-      const positioned = row.tokens.map((tk) => {
-        // Align baseline bottoms slightly so split-size 52px & 98px lock together cleanly
-        const yOffset = (maxVisualH - tk.visualH) * 0.72 + (row.rowHeight - maxVisualH) * 0.24;
+      const positioned = row.tokens.map((tk, tkIndex) => {
+        const boxTop = baselineY - tk.ascent;
+        const boxBottom = baselineY + tk.descent;
         const item = {
           ...tk,
+          rowIdx: tkIndex,
           x: cursorX,
-          y: rowY + yOffset,
+          y: baselineY,
+          baselineY,
+          boxTop,
+          boxBottom,
         };
         cursorX += tk.width + tk.spaceAfter;
         return item;
@@ -801,20 +839,65 @@ export function renderFrame(ctx, width, height, time, options) {
         ? 1
         : clamp01(progressBetween(localTime, rowDelay, rowDelay + enterDuration * 0.5)) * cueMasterAlpha;
 
+      // Compute per-token motion transform upfront so highlight boxes lock strictly behind moving words
+      const tokenTransforms = positioned.map((tk, tkIdx) => {
+        const tokenDelay = rowDelay + tkIdx * 0.045;
+        const tkRaw = options.isStaticCard
+          ? 1
+          : progressBetween(localTime, tokenDelay, tokenDelay + enterDuration);
+
+        let tx = 0;
+        let ty = 0;
+        let s = 1;
+        let tkAlpha = 1;
+        let blurPx = 0;
+
+        if (!options.isStaticCard) {
+          if (activePreset === 'mask-slide') {
+            ty = (1 - lineSlideP) * (row.rowHeight * 0.92);
+          } else if (activePreset === 'punch-scale') {
+            if (tk.highlight) {
+              const punchP = easeOutBack(clamp01(tkRaw * 1.12));
+              s = lerp(1.18, 1.0, punchP);
+              tkAlpha = clamp01(tkRaw * 2.2);
+              blurPx = (1 - easeOutExpo(tkRaw)) * 5 * scale;
+            } else {
+              const normP = easeOutExpo(tkRaw);
+              ty = (1 - normP) * 20 * scale;
+              tkAlpha = clamp01(tkRaw * 1.8);
+            }
+          } else if (activePreset === 'highlight-sweep') {
+            const normP = spring(tkRaw, 0.72, 10);
+            ty = (1 - normP) * 24 * scale;
+            s = lerp(0.95, 1.0, normP);
+          } else if (activePreset === 'split-size') {
+            if (tk.highlight) {
+              const popP = spring(tkRaw, 0.62, 11);
+              s = lerp(1.2, 1.0, popP);
+              ty = (1 - popP) * 18 * scale;
+              blurPx = (1 - easeOutExpo(tkRaw)) * 5 * scale;
+            } else {
+              const softP = easeOutExpo(tkRaw);
+              ty = (1 - softP) * 22 * scale;
+              tkAlpha = lerp(0.0, 0.9, softP);
+            }
+          }
+        }
+
+        return { tx, ty, s, tkAlpha, blurPx };
+      });
+
       ctx.save();
       ctx.globalAlpha = lineAlpha;
 
       // Preset A: Masked Slide-Up (clip inside invisible bounding box + smooth shoot-up)
       if (activePreset === 'mask-slide' && !options.isStaticCard) {
         ctx.beginPath();
-        ctx.rect(0, rowY - 14 * scale, width, row.rowHeight + 18 * scale);
+        ctx.rect(0, rowY - 8 * scale, width, row.rowHeight + 16 * scale);
         ctx.clip();
       }
 
-      // Layer 3: Animated highlight sweep shapes (drawn behind tokens)
-      // - In `highlight-sweep` preset, always draw a crisp left-to-right sweep behind emphasis tokens
-      // - In `split-size`, optionally skip solid box so oversized bold accent type breathes cleanly (or underline!)
-      // - In `mask-slide` & `punch-scale`, draw the user's chosen highlight shape smoothly behind key words
+      // Layer 3: Aligned 0deg highlight rectangles drawn strictly behind active Bangla word(s)
       const runs = buildHighlightRuns(positioned);
       const drawFilledBehind =
         activePreset === 'highlight-sweep' ||
@@ -830,6 +913,9 @@ export function renderFrame(ctx, width, height, time, options) {
           ? 'underline'
           : highlightStyle;
 
+      // Map each token index inside a highlight run to the run's lead transform so text & box stay perfectly locked
+      /** @type {Record<number, { tx: number, ty: number, s: number, tkAlpha: number, blurPx: number, cx: number, cy: number }>} */
+      const runTransformByTokenIdx = {};
       runs.forEach((run, runIdx) => {
         const hlStart =
           rowDelay + (activePreset === 'highlight-sweep' ? 0.14 : 0.22) + runIdx * 0.14;
@@ -841,95 +927,79 @@ export function renderFrame(ctx, width, height, time, options) {
           ? getEasing('aeSmooth')(hlRaw)
           : easeOutExpo(hlRaw);
 
-        // Apply matching slide-up offset for mask-slide preset so shape rides the clipped line
-        const shapeOffsetY =
-          activePreset === 'mask-slide' && !options.isStaticCard
-            ? (1 - lineSlideP) * (row.rowHeight * 0.92)
-            : 0;
+        // Lock highlight run vertically & in scale to the exact transform of its lead word
+        const leadToken = run.tokens[0];
+        const leadTf = tokenTransforms[leadToken.rowIdx] || { tx: 0, ty: 0, s: 1, tkAlpha: 1, blurPx: 0 };
+        const runW = run.endX - run.startX;
+        const runCx = run.startX + runW / 2;
+        const runCy = run.y + run.h / 2;
+
+        run.tokens.forEach((rt) => {
+          runTransformByTokenIdx[rt.rowIdx] = { ...leadTf, cx: runCx, cy: runCy };
+        });
+
+        ctx.save();
+        if (leadTf.tx !== 0 || leadTf.ty !== 0 || leadTf.s !== 1) {
+          ctx.translate(runCx + leadTf.tx, runCy + leadTf.ty);
+          ctx.scale(leadTf.s, leadTf.s);
+          ctx.translate(-runCx, -runCy);
+        }
 
         drawHighlightShape(
           ctx,
           shapeToUse,
-          { x: run.startX, y: run.y + shapeOffsetY, w: run.endX - run.startX, h: run.h },
+          {
+            x: run.startX,
+            y: run.y,
+            w: runW,
+            h: run.h,
+            fontSize: run.fontSize,
+            rowTop: rowY + leadTf.ty,
+            rowBottom: rowY + row.rowHeight + leadTf.ty,
+          },
           hlEaseP,
           theme,
           scale
         );
+        ctx.restore();
       });
 
-      // Layer 4: Render each token with preset-specific kinetic motion
+      // Layer 4: Render each Bangla token using the exact same baseline & horizontal coordinates
       positioned.forEach((tk, tkIdx) => {
-        const tokenDelay = rowDelay + tkIdx * 0.045;
-        const tkRaw = options.isStaticCard
-          ? 1
-          : progressBetween(localTime, tokenDelay, tokenDelay + enterDuration);
-
-        let tx = 0;
-        let ty = 0;
-        let s = 1;
-        let tkAlpha = 1;
-        let blurPx = 0;
-
-        if (!options.isStaticCard) {
-          if (activePreset === 'mask-slide') {
-            // Shoot up smoothly inside row clip box
-            ty = (1 - lineSlideP) * (row.rowHeight * 0.92);
-          } else if (activePreset === 'punch-scale') {
-            if (tk.highlight) {
-              // Key word snaps dramatically from 1.28x -> 1.0x with soft opacity/blur settle
-              const punchP = easeOutBack(clamp01(tkRaw * 1.12));
-              s = lerp(1.28, 1.0, punchP);
-              tkAlpha = clamp01(tkRaw * 2.2);
-              blurPx = (1 - easeOutExpo(tkRaw)) * 7 * scale;
-            } else {
-              const normP = easeOutExpo(tkRaw);
-              ty = (1 - normP) * 20 * scale;
-              tkAlpha = clamp01(tkRaw * 1.8);
-            }
-          } else if (activePreset === 'highlight-sweep') {
-            const normP = spring(tkRaw, 0.72, 10);
-            ty = (1 - normP) * 24 * scale;
-            s = lerp(0.94, 1.0, normP);
-          } else if (activePreset === 'split-size') {
-            if (tk.highlight) {
-              const popP = spring(tkRaw, 0.62, 11);
-              s = lerp(1.24, 1.0, popP);
-              ty = (1 - popP) * 18 * scale;
-              blurPx = (1 - easeOutExpo(tkRaw)) * 5 * scale;
-            } else {
-              const softP = easeOutExpo(tkRaw);
-              ty = (1 - softP) * 22 * scale;
-              tkAlpha = lerp(0.0, 0.9, softP);
-            }
-          }
-        }
+        const tf = tokenTransforms[tkIdx];
+        const runTf = tk.highlight ? runTransformByTokenIdx[tkIdx] : null;
+        const drawTx = runTf ? runTf.tx : tf.tx;
+        const drawTy = runTf ? runTf.ty : tf.ty;
+        const drawS = runTf ? runTf.s : tf.s;
+        const drawAlpha = runTf ? runTf.tkAlpha : tf.tkAlpha;
+        const drawBlur = runTf ? runTf.blurPx : tf.blurPx;
 
         ctx.save();
         ctx.font = makeFont(tk.fontWeight, tk.fontSize, theme.fontFamily);
-        ctx.textBaseline = 'top';
+        ctx.textBaseline = 'alphabetic';
         ctx.textAlign = 'left';
-        ctx.globalAlpha = lineAlpha * tkAlpha;
+        ctx.globalAlpha = lineAlpha * drawAlpha;
 
-        const cx = tk.x + tk.width / 2;
-        const cy = tk.y + tk.visualH / 2;
-        if (tx !== 0 || ty !== 0 || s !== 1) {
-          ctx.translate(cx + tx, cy + ty);
-          ctx.scale(s, s);
+        const cx = runTf ? runTf.cx : tk.x + tk.width / 2;
+        const cy = runTf ? runTf.cy : (tk.boxTop + tk.boxBottom) / 2;
+        if (drawTx !== 0 || drawTy !== 0 || drawS !== 1) {
+          ctx.translate(cx + drawTx, cy + drawTy);
+          ctx.scale(drawS, drawS);
           ctx.translate(-cx, -cy);
         }
 
         // Subtle blur settle on Punch Scale-In / Split-Size (gracefully skipped if unsupported)
-        if (blurPx > 0.35 && canUseFilter(ctx)) {
-          ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+        if (drawBlur > 0.35 && canUseFilter(ctx)) {
+          ctx.filter = `blur(${drawBlur.toFixed(1)}px)`;
         }
 
         if (tk.highlight) {
           if (drawFilledBehind && shapeToUse !== 'underline') {
-            // Crisp dark ink on filled pill/marker/box shape
-            ctx.fillStyle = theme.highlightTextColor;
+            // Ultra-crisp dark #162920 ink over #D9D28B highlight box
+            ctx.fillStyle = theme.highlightTextColor || '#162920';
             ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
           } else if (activePreset === 'split-size') {
-            // Oversized bold accent emphasis with soft drop shadow
             ctx.fillStyle = theme.accent;
             ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
             ctx.shadowBlur = 24 * scale;
@@ -951,7 +1021,7 @@ export function renderFrame(ctx, width, height, time, options) {
           }
         }
 
-        ctx.fillText(tk.text, tk.x, tk.y);
+        ctx.fillText(tk.text, tk.x, tk.baselineY);
         if (canUseFilter(ctx)) ctx.filter = 'none';
         ctx.restore();
       });
