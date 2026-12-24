@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PinGate } from './components/PinGate';
 import { PreviewStage } from './components/PreviewStage';
+import { CardEditorPanel } from './components/CardEditorPanel';
 import { ScriptSyncPanel } from './components/ScriptSyncPanel';
 import { StylePanel } from './components/StylePanel';
 import { ExportSheet } from './components/ExportSheet';
@@ -1304,32 +1305,62 @@ export default function App() {
               })}
             </div>
 
-            {/* Single-mount panels hidden/shown via CSS so editor state never unmounts */}
+            {/* Separate continuously mounted editors:
+                - CardEditorPanel strictly for mode === 'card' (NO SRT/JSON/audio/waveform/chunker/tap-sync)
+                - ScriptSyncPanel strictly for mode === 'video' (all sync & timing controls) */}
             <div
               className={`min-h-0 flex-1 flex-col ${
-                isScriptVisibleMobile ? 'flex' : 'hidden'
-              } ${isScriptVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
+                activeMode === 'card' && isScriptVisibleMobile ? 'flex' : 'hidden'
+              } ${activeMode === 'card' && isScriptVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
+            >
+              <CardEditorPanel
+                kickerText={workspace.drafts.card.kickerText}
+                script={workspace.drafts.card.script}
+                watermarkText={workspace.drafts.card.watermarkText}
+                autoKeywords={workspace.drafts.card.autoKeywords}
+                onChangeKicker={(kickerText) =>
+                  updateDraft('card', (p) => ({ ...p, kickerText }))
+                }
+                onChangeScript={(script) =>
+                  updateDraft('card', (p) => ({ ...p, script }))
+                }
+                onChangeWatermark={(watermarkText) =>
+                  updateDraft('card', (p) => ({ ...p, watermarkText }))
+                }
+                onToggleAutoKeywords={(autoKeywords) =>
+                  updateDraft('card', (p) => ({ ...p, autoKeywords }))
+                }
+                onQuickPng={handleQuickPng}
+              />
+            </div>
+
+            <div
+              className={`min-h-0 flex-1 flex-col ${
+                activeMode === 'video' && isScriptVisibleMobile ? 'flex' : 'hidden'
+              } ${activeMode === 'video' && isScriptVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
             >
               <ScriptSyncPanel
-                script={project.script}
-                onChangeScript={(script) => setProject((p) => ({ ...p, script }))}
+                script={workspace.drafts.video.script}
+                onChangeScript={(script) =>
+                  updateDraft('video', (p) => ({ ...p, script }))
+                }
                 cues={cues}
                 baseLineCount={baseCues.length}
                 activeCueIndex={activeCueIndex}
                 currentTime={currentTime}
                 totalDuration={totalDuration}
                 syncSource={syncSource}
-                importedFileName={project.importedFileName}
-                audioFileName={activeMedia.audioFileName}
-                audioDuration={activeMedia.audioDuration}
-                hasCustomAudio={Boolean(activeMedia.audioUrl)}
-                waveformPeaks={activeMedia.waveformPeaks}
-                waveformBeats={activeMedia.waveformBeats}
+                importedFileName={workspace.drafts.video.importedFileName}
+                audioFileName={mediaByMode.video.audioFileName}
+                audioDuration={mediaByMode.video.audioDuration}
+                hasCustomAudio={Boolean(mediaByMode.video.audioUrl)}
+                waveformPeaks={mediaByMode.video.waveformPeaks}
+                waveformBeats={mediaByMode.video.waveformBeats}
                 isAnalyzingWaveform={isAnalyzingWaveform}
-                wordsPerScreen={project.wordsPerScreen}
+                wordsPerScreen={workspace.drafts.video.wordsPerScreen}
                 onChangeWordsPerScreen={handleChangeWordsPerScreen}
                 isSyncMode={isSyncMode}
-                tapCount={project.tapTimestamps.length}
+                tapCount={workspace.drafts.video.tapTimestamps.length}
                 tapNextLineText={nextSyncText}
                 isPlaying={isPlaying}
                 onUploadAudio={handleUploadAudio}
@@ -1418,10 +1449,11 @@ export default function App() {
               } ${isExportVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
             >
               <ExportSheet
+                mode={activeMode}
                 totalDuration={totalDuration}
                 currentTime={currentTime}
-                hasCustomAudio={Boolean(activeMedia.audioUrl)}
-                audioUrl={activeMedia.audioUrl}
+                hasCustomAudio={Boolean(mediaByMode.video.audioUrl)}
+                audioUrl={mediaByMode.video.audioUrl}
                 renderOptions={{
                   ...renderOptions,
                   customVideoEl: customVideoRef.current,

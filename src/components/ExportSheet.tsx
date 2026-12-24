@@ -17,6 +17,7 @@ import {
 import { formatTimecode } from '../engine/textParser.js';
 
 interface ExportSheetProps {
+  mode?: 'video' | 'card';
   totalDuration: number;
   currentTime: number;
   hasCustomAudio: boolean;
@@ -34,6 +35,7 @@ interface ExportProgress {
 }
 
 export function ExportSheet({
+  mode = 'video',
   totalDuration,
   currentTime,
   hasCustomAudio,
@@ -133,6 +135,43 @@ export function ExportSheet({
   };
 
   const estFrames = Math.ceil(totalDuration * fps);
+
+  if (mode === 'card') {
+    return (
+      <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-4 md:px-6 py-4 md:py-5 space-y-5">
+        <div className="p-4 rounded-2xl bg-[#1b3128] border border-[#365d4c] space-y-2">
+          <div className="text-sm font-semibold text-[#F7F5E8]">স্ট্যাটিক PNG কার্ড এক্সপোর্ট</div>
+          <p className="text-xs text-[#F7F5E8]/70 leading-relaxed">
+            আপনার বর্তমান ৯:১৬ কার্ড ডিজাইনটি উচ্চ-রেজোলিউশন (1080×1920) PNG ইমেজ হিসেবে ডাউনলোড করুন।
+          </p>
+          <div className="flex items-center justify-between pt-2 text-xs text-[#D9D28B] font-mono-time">
+            <span>1080 × 1920 px</span>
+            <span>Anek Bangla</span>
+          </div>
+        </div>
+
+        {errorMsg && (
+          <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-400/35 text-xs text-red-100">
+            {errorMsg}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleExportPng}
+          disabled={pngBusy}
+          className="w-full h-12 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] active:scale-[0.98] disabled:opacity-45 text-[#162920] font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg"
+        >
+          <ImageDown className="w-4 h-4" />
+          {pngBusy ? 'PNG কার্ড তৈরি হচ্ছে…' : 'PNG কার্ড ডাউনলোড করুন'}
+        </button>
+
+        <p className="text-xs text-[#F7F5E8]/55 text-center leading-relaxed">
+          MP4 রিল এক্সপোর্ট করতে উপরের <strong>ভিডিও</strong> মোডে যান।
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-4 md:px-6 py-4 md:py-5 space-y-5">
