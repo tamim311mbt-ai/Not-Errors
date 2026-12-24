@@ -180,8 +180,16 @@ async function preloadRenderAssets(renderOptions) {
     ensureImageLoaded(BRAND_LOGO_FOR_LIGHT_BG),
     ensureImageLoaded(BRAND_LOGO_FOR_DARK_BG),
   ]);
-  if (document.fonts?.ready) {
-    await document.fonts.ready;
+  if (document.fonts) {
+    const selected = String(renderOptions.fontFamily || 'Anek Bangla').trim();
+    const targetName =
+      selected.toLowerCase() === 'ador noirrit' ? 'Li Ador Noirrit' : selected;
+    await Promise.allSettled([
+      document.fonts.load(`400 64px "${targetName}"`),
+      document.fonts.load(`600 64px "${targetName}"`),
+      document.fonts.load(`700 64px "${targetName}"`),
+      document.fonts.ready,
+    ]);
   }
 }
 
@@ -535,16 +543,32 @@ async function exportWithMediaRecorder(params) {
 
     recorder.onerror = () => fail(new Error('রেকর্ডিং করার সময় MediaRecorder ব্যর্থ হয়েছে।'));
 
+    const videoTrack = videoStream.getVideoTracks()[0];
+    const frameIntervalMs = 1000 / Math.max(15, fps || 30);
+    let lastDrawWall = 0;
+    let lastTime = 0;
+
     recorder.start(250);
     if (audioEl) {
       audioEl.currentTime = 0;
       audioEl.play().catch(() => {});
     }
 
-    const tick = () => {
+    const tick = (now) => {
       if (settled) return;
-      const elapsed = (performance.now() - startWall) / 1000;
-      const t = Math.min(totalDuration, elapsed);
+      if (lastDrawWall && now - lastDrawWall < frameIntervalMs * 0.88) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      lastDrawWall = now;
+
+      const elapsed = (now - startWall) / 1000;
+      let rawT = elapsed;
+      if (audioEl && !audioEl.paused && Number.isFinite(audioEl.currentTime)) {
+        rawT = Math.max(audioEl.currentTime, lastTime);
+      }
+      const t = Math.min(totalDuration, Math.max(lastTime, rawT));
+      lastTime = t;
 
       renderFrame(ctx, width, height, t, {
         ...renderOptions,
@@ -552,6 +576,14 @@ async function exportWithMediaRecorder(params) {
         isStaticCard: false,
         isExporting: true,
       });
+
+      try {
+        if (videoTrack && typeof videoTrack.requestFrame === 'function') {
+          videoTrack.requestFrame();
+        }
+      } catch {
+        // ignore if unsupported
+      }
 
       const pct = Math.min(99, Math.round((t / Math.max(0.1, totalDuration)) * 100));
       onProgress?.({

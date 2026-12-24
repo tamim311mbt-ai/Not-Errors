@@ -128,7 +128,7 @@ const DEFAULT_VIDEO_DRAFT: DraftState = {
   importedFileName: null,
   themeId: 'documentary',
   highlightStyle: 'pill',
-  bgId: 'video-brand-white-band',
+  bgId: 'video-white-soft-top',
   bgColor: null,
   textColor: '#162920',
   accentColor: '#254336',
@@ -1584,6 +1584,7 @@ export default function App() {
                 }
                 logoMode={project.logoMode || 'auto'}
                 onChangeLogoMode={(logoMode) => setProject((p) => ({ ...p, logoMode }))}
+                onChangeFontFamily={(fontFamily) => setProject((p) => ({ ...p, fontFamily }))}
               />
             </div>
 

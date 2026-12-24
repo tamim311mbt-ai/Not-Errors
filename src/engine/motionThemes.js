@@ -110,6 +110,28 @@ export const HIGHLIGHT_STYLES = [
   { id: 'underline', name: 'গ্লো লাইন' },
 ];
 
+/** Bangla font options available independently in both Card (1:1) and Video (9:16) modes. */
+export const FONT_OPTIONS = [
+  {
+    id: 'Ador Noirrit',
+    label: 'Ador Noirrit',
+    sample: 'আদর নৈঋত',
+    cssFamily: '"Li Ador Noirrit", "Ador Noirrit", "Anek Bangla", system-ui, sans-serif',
+  },
+  {
+    id: 'Hind Siliguri',
+    label: 'Hind Siliguri',
+    sample: 'হিন্দ শিলিগুড়ি',
+    cssFamily: '"Hind Siliguri", "Anek Bangla", system-ui, sans-serif',
+  },
+  {
+    id: 'Anek Bangla',
+    label: 'Anek Bangla',
+    sample: 'অনেক বাংলা',
+    cssFamily: '"Anek Bangla", system-ui, sans-serif',
+  },
+];
+
 /** Strictly Card backgrounds (1:1 square): pure white center + subtle pattern + high-visibility #254336 & #D9D28B edge glows. */
 export const CARD_BACKGROUND_PRESETS = [
   {
@@ -194,8 +216,88 @@ export const CARD_BACKGROUND_PRESETS = [
   },
 ];
 
-/** Strictly Video backgrounds: white brand canvas + bottom band, motion loops, sky/cloud/nature plates & dark cinema presets. */
+/** Strictly Video backgrounds: white-center brand glows, brand band, motion loops & dark cinema presets. */
 export const VIDEO_BACKGROUND_PRESETS = [
+  {
+    id: 'video-white-soft-top',
+    mode: 'video',
+    name: 'সাদা + সফট টপ গ্লো',
+    type: 'ambient-white',
+    isLight: true,
+    pattern: 'square-grid',
+    patternAlpha: 0.05,
+    topGlow: { rgb: '37, 67, 54', alpha: 0.32, scaleX: 1.5, scaleY: 0.42, radiusRatio: 0.62 },
+    bottomGlow: { rgb: '217, 210, 139', alpha: 0.4, scaleX: 1.48, scaleY: 0.4, radiusRatio: 0.6 },
+    sideGlow: null,
+    innerRim: null,
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
+  },
+  {
+    id: 'video-white-medium-brand',
+    mode: 'video',
+    name: 'সাদা + মিডিয়াম ব্র্যান্ড গ্লো',
+    type: 'ambient-white',
+    isLight: true,
+    pattern: 'dot-grid',
+    patternAlpha: 0.065,
+    topGlow: { rgb: '37, 67, 54', alpha: 0.54, scaleX: 1.52, scaleY: 0.46, radiusRatio: 0.64 },
+    bottomGlow: { rgb: '217, 210, 139', alpha: 0.62, scaleX: 1.52, scaleY: 0.46, radiusRatio: 0.64 },
+    sideGlow: null,
+    innerRim: null,
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
+  },
+  {
+    id: 'video-white-deep-emerald',
+    mode: 'video',
+    name: 'সাদা + ডিপ এমারাল্ড টপ',
+    type: 'ambient-white',
+    isLight: true,
+    pattern: 'fine-grid',
+    patternAlpha: 0.065,
+    topGlow: { rgb: '37, 67, 54', alpha: 0.84, scaleX: 1.58, scaleY: 0.5, radiusRatio: 0.66 },
+    bottomGlow: { rgb: '37, 67, 54', alpha: 0.42, scaleX: 1.52, scaleY: 0.44, radiusRatio: 0.62 },
+    sideGlow: null,
+    innerRim: null,
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
+  },
+  {
+    id: 'video-white-reverse-gold',
+    mode: 'video',
+    name: 'সাদা + রিভার্স গোল্ড-গ্রিন',
+    type: 'ambient-white',
+    isLight: true,
+    pattern: 'diagonal-lines',
+    patternAlpha: 0.06,
+    topGlow: { rgb: '217, 210, 139', alpha: 0.82, scaleX: 1.56, scaleY: 0.48, radiusRatio: 0.64 },
+    bottomGlow: { rgb: '37, 67, 54', alpha: 0.86, scaleX: 1.58, scaleY: 0.5, radiusRatio: 0.66 },
+    sideGlow: null,
+    innerRim: null,
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
+  },
+  {
+    id: 'video-white-ultra-frame',
+    mode: 'video',
+    name: 'সাদা + আল্ট্রা ডিপ ফ্রেম',
+    type: 'ambient-white',
+    isLight: true,
+    pattern: 'fine-grid',
+    patternAlpha: 0.075,
+    topGlow: { rgb: '37, 67, 54', alpha: 0.92, scaleX: 1.62, scaleY: 0.52, radiusRatio: 0.66 },
+    bottomGlow: { rgb: '37, 67, 54', alpha: 0.92, scaleX: 1.62, scaleY: 0.52, radiusRatio: 0.66 },
+    sideGlow: { rgb: '37, 67, 54', alpha: 0.38 },
+    innerRim: { rgb: '217, 210, 139', alpha: 0.64 },
+    defaultTextColor: '#162920',
+    defaultAccentColor: '#254336',
+    previewColor: '#FFFFFF',
+  },
   {
     id: 'video-brand-white-band',
     mode: 'video',
@@ -304,7 +406,7 @@ export function getBackgroundPresetsByMode(mode) {
  * @param {'card' | 'video'} mode
  */
 export function getDefaultBgForMode(mode) {
-  return mode === 'card' ? 'card-soft-grid' : 'video-brand-white-band';
+  return mode === 'card' ? 'card-soft-grid' : 'video-white-soft-top';
 }
 
 /**
@@ -326,7 +428,7 @@ export function normalizeBgForMode(id, mode) {
   if (VIDEO_BACKGROUND_PRESETS.some((b) => b.id === safeId)) return safeId;
   if (safeId === 'midnight-gradient') return 'midnight-cinema';
   if (safeId === 'not-errors-forest') return 'loop-particles';
-  return 'video-brand-white-band';
+  return 'video-white-soft-top';
 }
 
 /**

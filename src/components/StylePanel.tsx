@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Film, ImagePlus, Trash2 } from 'lucide-react';
 import {
+  FONT_OPTIONS,
   HIGHLIGHT_STYLES,
   THEME_LIST,
   getBackgroundPresetsByMode,
@@ -42,6 +43,7 @@ interface StylePanelProps {
   onToggleAutoKeywords: (v: boolean) => void;
   logoMode: 'auto' | 'light' | 'dark';
   onChangeLogoMode: (mode: 'auto' | 'light' | 'dark') => void;
+  onChangeFontFamily: (font: string) => void;
 }
 
 export function StylePanel({
@@ -80,6 +82,7 @@ export function StylePanel({
   onToggleAutoKeywords,
   logoMode,
   onChangeLogoMode,
+  onChangeFontFamily,
 }: StylePanelProps) {
   const bgFileRef = useRef<HTMLInputElement>(null);
   const modeBackgroundPresets = getBackgroundPresetsByMode(mode);
@@ -475,9 +478,40 @@ export function StylePanel({
           </label>
         </div>
 
-        <div className="flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-[#1b3128] border border-[#365d4c]">
-          <span className="text-[#F7F5E8]/75">সক্রিয় বাংলা ফন্ট</span>
-          <span className="font-semibold text-[#D9D28B]">{fontFamily || 'Anek Bangla'}</span>
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-[#F7F5E8]/80 font-medium">বাংলা ফন্ট নির্বাচন</span>
+            <span className="text-[11px] text-[#D9D28B] font-semibold">
+              {fontFamily || 'Anek Bangla'}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {FONT_OPTIONS.map((font) => {
+              const active = (fontFamily || 'Anek Bangla') === font.id;
+              return (
+                <button
+                  key={font.id}
+                  type="button"
+                  onClick={() => onChangeFontFamily(font.id)}
+                  className={`px-2 py-2.5 rounded-xl border text-center transition-all flex flex-col items-center gap-0.5 ${
+                    active
+                      ? 'bg-[#D9D28B]/18 border-[#D9D28B] text-[#D9D28B]'
+                      : 'bg-[#1b3128] border-[#365d4c] text-[#F7F5E8]/80 hover:border-[#D9D28B]/50 hover:text-[#F7F5E8]'
+                  }`}
+                >
+                  <span
+                    className="text-sm font-bold leading-snug"
+                    style={{ fontFamily: font.cssFamily }}
+                  >
+                    {font.sample}
+                  </span>
+                  <span className="text-[10px] leading-tight opacity-80 truncate w-full">
+                    {font.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 

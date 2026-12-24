@@ -55,7 +55,7 @@ export function useAnimation({
   onMediaErrorRef.current = onMediaError;
   onMediaLoadedRef.current = onMediaLoaded;
 
-  // Wait for Anek Bangla so Bengali conjuncts render crisply on first paint
+  // Wait for Anek Bangla, Hind Siliguri, and Li Ador Noirrit so Bengali conjuncts render crisply on first paint
   useEffect(() => {
     let active = true;
     async function loadFonts() {
@@ -73,19 +73,23 @@ export function useAnimation({
           document.fonts.load('600 64px "Anek Bangla"'),
           document.fonts.load('700 64px "Anek Bangla"'),
           document.fonts.load('800 64px "Anek Bangla"'),
+          document.fonts.load('500 64px "Hind Siliguri"'),
+          document.fonts.load('600 64px "Hind Siliguri"'),
+          document.fonts.load('700 64px "Hind Siliguri"'),
+          document.fonts.load('400 64px "Li Ador Noirrit"'),
+          document.fonts.load('700 64px "Li Ador Noirrit"'),
         ]);
         await document.fonts.ready;
         if (!active) return;
 
-        const hasRejected = results.some((r) => r.status === 'rejected');
         const hasLoadedFace = results.some(
           (r) => r.status === 'fulfilled' && Array.isArray(r.value) && r.value.length > 0
         );
 
-        if (hasRejected || !hasLoadedFace) {
+        if (!hasLoadedFace) {
           onMediaErrorRef.current?.({
             id: 'font-anek-bangla',
-            message: 'Anek Bangla ফন্ট লোড হয়নি — ডিফল্ট বাংলা ফন্ট দেখানো হচ্ছে।',
+            message: 'বাংলা ওয়েব ফন্ট লোড হয়নি — ডিফল্ট বাংলা ফন্ট দেখানো হচ্ছে।',
           });
         } else {
           onMediaLoadedRef.current?.('font-anek-bangla');
@@ -94,7 +98,7 @@ export function useAnimation({
         if (active) {
           onMediaErrorRef.current?.({
             id: 'font-anek-bangla',
-            message: 'Anek Bangla ফন্ট লোড হয়নি — ডিফল্ট বাংলা ফন্ট দেখানো হচ্ছে।',
+            message: 'বাংলা ওয়েব ফন্ট লোড হয়নি — ডিফল্ট বাংলা ফন্ট দেখানো হচ্ছে।',
           });
         }
       }
@@ -106,6 +110,28 @@ export function useAnimation({
       active = false;
     };
   }, []);
+
+  // Re-verify active canvas font whenever the user switches fonts in Card or Video mode
+  const selectedFontFamily = renderOptions?.fontFamily || 'Anek Bangla';
+  useEffect(() => {
+    if (!document.fonts) return;
+    let active = true;
+    const targetName =
+      selectedFontFamily.toLowerCase() === 'ador noirrit'
+        ? 'Li Ador Noirrit'
+        : selectedFontFamily;
+    Promise.allSettled([
+      document.fonts.load(`400 64px "${targetName}"`),
+      document.fonts.load(`600 64px "${targetName}"`),
+      document.fonts.load(`700 64px "${targetName}"`),
+      document.fonts.ready,
+    ]).then(() => {
+      if (active) setAssetTick((n) => n + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedFontFamily]);
 
   const drawAt = useCallback(
     (t) => {

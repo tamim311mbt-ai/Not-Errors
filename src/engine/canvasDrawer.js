@@ -1022,11 +1022,18 @@ function pickContrastInk(hex) {
 }
 
 /**
- * Helper to build the font string cleanly for Anek Bangla (intact Bengali conjuncts).
+ * Helper to build the font string cleanly for Ador Noirrit, Hind Siliguri, or Anek Bangla.
  */
 function makeFont(weight, px, fontFamily = 'Anek Bangla') {
-  const family = (fontFamily || 'Anek Bangla').replace(/["']/g, '').trim() || 'Anek Bangla';
-  return `${weight} ${Math.round(px)}px "${family}", "Anek Bangla", system-ui, sans-serif`;
+  const clean = (fontFamily || 'Anek Bangla').replace(/["']/g, '').trim() || 'Anek Bangla';
+  const rounded = Math.round(px);
+  if (clean.toLowerCase() === 'ador noirrit' || clean.toLowerCase() === 'li ador noirrit') {
+    return `${weight} ${rounded}px "Li Ador Noirrit", "Ador Noirrit", "Anek Bangla", system-ui, sans-serif`;
+  }
+  if (clean.toLowerCase() === 'hind siliguri') {
+    return `${weight} ${rounded}px "Hind Siliguri", "Anek Bangla", system-ui, sans-serif`;
+  }
+  return `${weight} ${rounded}px "${clean}", "Anek Bangla", system-ui, sans-serif`;
 }
 
 /**
@@ -1034,9 +1041,10 @@ function makeFont(weight, px, fontFamily = 'Anek Bangla') {
  * Coordinates come directly from the exact token `x`, `y`, `width`, and `rowHeight`
  * clamped cleanly inside the row so neighboring lines never overlap.
  */
-function drawHighlightShape(ctx, style, rect, progress, theme, scale) {
+function drawHighlightShape(ctx, style, rect, progress, theme, scale, alphaScale = 1) {
   const p = clamp01(progress);
-  if (p <= 0.001) return;
+  const a = clamp01(alphaScale);
+  if (p <= 0.001 || a <= 0.001) return;
 
   const { x, y, w, h, rowTop, rowBottom, fontSize } = rect;
   const padX = Math.max(11 * scale, (fontSize || h) * 0.18);
@@ -1054,14 +1062,15 @@ function drawHighlightShape(ctx, style, rect, progress, theme, scale) {
   const radius = Math.min(bh / 2, 11 * scale);
 
   ctx.save();
+  ctx.globalAlpha = ctx.globalAlpha * a;
 
   if (style === 'pill') {
-    const animW = Math.max(radius * 2, bw * p);
+    const animW = Math.max(radius * 2, bw * lerp(0.86, 1, p));
     ctx.fillStyle = theme.accent;
     roundRectPath(ctx, bx, by, animW, bh, Math.min(bh / 2, 12 * scale));
     ctx.fill();
   } else if (style === 'box') {
-    const animW = Math.max(radius * 2, bw * p);
+    const animW = Math.max(radius * 2, bw * lerp(0.86, 1, p));
     ctx.fillStyle = theme.accent;
     ctx.shadowColor = theme.isLightBg ? 'rgba(22, 41, 32, 0.14)' : 'rgba(0, 0, 0, 0.28)';
     ctx.shadowBlur = (theme.isLightBg ? 10 : 16) * scale;
@@ -1073,10 +1082,10 @@ function drawHighlightShape(ctx, style, rect, progress, theme, scale) {
     ctx.lineWidth = Math.max(1, 1.5 * scale);
     ctx.stroke();
   } else if (style === 'marker') {
-    // Crisp 0deg rounded rectangle (subtle 8px corners) directly behind active Bangla word(s)
-    const sweepW = Math.max(radius * 2, bw * p);
+    // Crisp 0deg rounded rectangle (subtle 8px-11px corners) directly behind active Bangla word(s)
+    const sweepW = Math.max(radius * 2, bw * lerp(0.84, 1, p));
     ctx.fillStyle = theme.accent;
-    ctx.globalAlpha = 0.96;
+    ctx.globalAlpha = ctx.globalAlpha * 0.96;
     roundRectPath(ctx, bx, by, sweepW, bh, radius);
     ctx.fill();
   } else {
@@ -1363,48 +1372,54 @@ export function renderFrame(ctx, width, height, time, options) {
     isLightBg
   );
 
-  // Video mode renders text ONLY on strict timestamp match
-  if (hasStrictActiveCue && cue) {
-    // Auto-rotate through all 4 kinetic typography presets per line/beat!
+  // Reusable cue typography renderer supporting smooth eased cross-fades between consecutive lines
+  const drawCueBlock = (
+    targetCue,
+    targetIndex,
+    targetLocalTime,
+    targetDuration,
+    alphaOverride = 1,
+    extraDriftY = 0,
+    isOutgoing = false
+  ) => {
     const activePreset =
       kineticMode === 'auto'
-        ? KINETIC_PRESETS[cueIndex % KINETIC_PRESETS.length]
+        ? KINETIC_PRESETS[targetIndex % KINETIC_PRESETS.length]
         : kineticMode;
 
-    // Alternate subtle layout alignment across scenes so 1–2 min reels feel freshly edited
     const activeLayout =
       kineticMode === 'auto'
-        ? LAYOUT_MODES[cueIndex % LAYOUT_MODES.length]
+        ? LAYOUT_MODES[targetIndex % LAYOUT_MODES.length]
         : activePreset === 'split-size'
         ? 'stack'
         : 'centered';
 
-    const enterDuration =
-      activePreset === 'punch-scale'
-        ? 0.44
-        : activePreset === 'highlight-sweep'
-        ? 0.5
-        : activePreset === 'split-size'
-        ? 0.58
-        : 0.6;
+    const smoothInDur = 0.22;
+    const enterDuration = options.isStaticCard ? 0.01 : smoothInDur;
+    const exitDuration = Math.min(0.22, Math.max(0.14, targetDuration * 0.14));
+    const exitStart = Math.max(enterDuration + 0.12, targetDuration - exitDuration);
+    const exitP =
+      options.isStaticCard || isOutgoing
+        ? 0
+        : targetIndex === options.cues.length - 1
+        ? 0
+        : clamp01((targetLocalTime - exitStart) / Math.max(0.14, exitDuration));
 
-    const exitDuration = Math.min(0.32, Math.max(0.18, duration * 0.16));
-    const exitStart = Math.max(enterDuration + 0.18, duration - exitDuration);
-    const exitP = options.isStaticCard
-      ? 0
-      : cueIndex === options.cues.length - 1
-      ? 0
-      : clamp01((localTime - exitStart) / Math.max(0.18, exitDuration));
+    const smoothExit = 1 - Math.pow(1 - exitP, 2);
+    const cueInAlpha =
+      options.isStaticCard || isOutgoing
+        ? 1
+        : getEasing('aeSmooth')(clamp01(targetLocalTime / smoothInDur));
+    const cueMasterAlpha =
+      (options.isStaticCard ? 1 : cueInAlpha * (1 - smoothExit * 0.9)) * clamp01(alphaOverride);
 
-    const cueMasterAlpha = options.isStaticCard ? 1 : 1 - exitP * 0.94;
+    if (cueMasterAlpha <= 0.005) return;
 
-    // Gentle scene camera push on the typography group itself (after-effects null layer zoom)
     const cueTextZoom = options.isStaticCard
       ? 1
-      : lerp(1.0, 1.0 + 0.036 * motionIntensity, clamp01(localTime / duration));
+      : lerp(1.0, 1.0 + 0.022 * motionIntensity, clamp01(targetLocalTime / Math.max(0.5, targetDuration)));
 
-    // Layout rows measured accurately with `ctx.measureText()`
-    const rows = layoutKineticRows(ctx, cue.tokens, {
+    const rows = layoutKineticRows(ctx, targetCue.tokens, {
       width,
       scale,
       fontScale,
@@ -1416,44 +1431,40 @@ export function renderFrame(ctx, width, height, time, options) {
     const totalBlockHeight = rows.reduce((sum, r) => sum + r.rowHeight, 0);
     const isSquareFrame = Math.abs(width - height) <= width * 0.1;
     // Keep Video subtitle text cleanly in upper/center area above speaking microphone
-    const blockTop = height * (isSquareFrame ? 0.5 : 0.39) - totalBlockHeight / 2;
+    const blockTop = height * (isSquareFrame ? 0.5 : 0.39) - totalBlockHeight / 2 + extraDriftY;
 
-    // Optional quiet editorial kicker label above cue
-    if (options.kickerText && options.kickerText.trim()) {
-      const kickerEnter = options.isStaticCard ? 1 : easeOutExpo(progressBetween(localTime, 0, 0.42));
+    // Quiet editorial kicker label above cue (stays continuous without flickering between cues)
+    if (!isOutgoing && options.kickerText && options.kickerText.trim()) {
       ctx.save();
-      ctx.globalAlpha = cueMasterAlpha * kickerEnter * 0.84;
+      ctx.globalAlpha = options.isStaticCard ? 0.84 : Math.max(0.76, cueMasterAlpha * 0.84);
       const kickerSize = Math.round(28 * scale);
       ctx.font = makeFont(600, kickerSize, theme.fontFamily);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.fillStyle = theme.accent === '#F7F5E8' ? '#D9D28B' : theme.accent;
-      const kickerX =
-        activeLayout === 'offset-split' ? width * 0.11 : width / 2;
+      const kickerX = activeLayout === 'offset-split' ? width * 0.11 : width / 2;
       if (activeLayout === 'offset-split') ctx.textAlign = 'left';
-      ctx.fillText(options.kickerText.trim(), kickerX, blockTop - 44 * scale - (1 - kickerEnter) * 14 * scale);
+      ctx.fillText(options.kickerText.trim(), kickerX, blockTop - extraDriftY - 44 * scale);
       ctx.restore();
     }
 
-    // Dynamic animated accent hairline above text block
-    if (theme.id === 'documentary' || theme.id === 'cinematic' || activeLayout === 'offset-split') {
-      const ruleP = options.isStaticCard ? 1 : easeOutExpo(progressBetween(localTime, 0, 0.5));
+    // Dynamic accent hairline above text block
+    if (!isOutgoing && (theme.id === 'documentary' || theme.id === 'cinematic' || activeLayout === 'offset-split')) {
+      const ruleP = options.isStaticCard ? 1 : getEasing('aeSmooth')(progressBetween(targetLocalTime, 0, 0.24));
       ctx.save();
-      const ruleW = 92 * scale * ruleP;
+      const ruleW = 92 * scale * lerp(0.72, 1, ruleP);
       ctx.globalAlpha = cueMasterAlpha * 0.9;
       ctx.fillStyle = theme.ruleColor;
-      const ruleX =
-        activeLayout === 'offset-split' ? width * 0.11 : (width - ruleW) / 2;
+      const ruleX = activeLayout === 'offset-split' ? width * 0.11 : (width - ruleW) / 2;
       roundRectPath(ctx, ruleX, blockTop - 26 * scale, Math.max(4 * scale, ruleW), 5 * scale, 3 * scale);
       ctx.fill();
       ctx.restore();
     }
 
-    // Apply group null-layer zoom & optional subtle tracking expansion (conjunct safe!)
     ctx.save();
     const trackScaleX =
       theme.trackingExpand > 0 && !options.isStaticCard
-        ? 1 + theme.trackingExpand * (localTime / Math.max(0.5, duration)) * motionIntensity
+        ? 1 + theme.trackingExpand * (targetLocalTime / Math.max(0.5, targetDuration)) * motionIntensity
         : 1;
     ctx.translate(width / 2, blockTop + totalBlockHeight / 2);
     ctx.scale(cueTextZoom * trackScaleX, cueTextZoom);
@@ -1463,17 +1474,15 @@ export function renderFrame(ctx, width, height, time, options) {
     const sideMargin = width * 0.11;
 
     rows.forEach((row, rowIdx) => {
-      const rowDelay = rowIdx * 0.1;
-      const rowExitShift = exitP * -22 * scale;
+      const rowDelay = options.isStaticCard || isOutgoing ? 0 : rowIdx * 0.03;
+      const rowExitShift = smoothExit * -8 * scale;
       const rowY = runningY + rowExitShift;
       runningY += row.rowHeight;
 
-      // Horizontal alignment per scene layout mode
       let lineStartX = (width - row.lineWidth) / 2;
       if (row.align === 'left') lineStartX = sideMargin;
       if (row.align === 'right') lineStartX = width - sideMargin - row.lineWidth;
 
-      // Compute exact shared alphabetic baseline & token bounding boxes centered cleanly inside `row.rowHeight`
       const maxAscent = Math.max(...row.tokens.map((t) => t.ascent));
       const maxDescent = Math.max(...row.tokens.map((t) => t.descent));
       const opticalHeight = maxAscent + maxDescent;
@@ -1496,71 +1505,40 @@ export function renderFrame(ctx, width, height, time, options) {
         return item;
       });
 
-      const lineEnterRaw = progressBetween(localTime, rowDelay, rowDelay + enterDuration);
-      const lineSlideP = options.isStaticCard ? 1 : easeOutExpo(lineEnterRaw);
-      const lineAlpha = options.isStaticCard
-        ? 1
-        : clamp01(progressBetween(localTime, rowDelay, rowDelay + enterDuration * 0.5)) * cueMasterAlpha;
-
-      // Compute per-token motion transform upfront so highlight boxes lock strictly behind moving words
-      const tokenTransforms = positioned.map((tk, tkIdx) => {
-        const tokenDelay = rowDelay + tkIdx * 0.045;
-        const tkRaw = options.isStaticCard
+      const lineEnterRaw =
+        options.isStaticCard || isOutgoing
           ? 1
-          : progressBetween(localTime, tokenDelay, tokenDelay + enterDuration);
+          : progressBetween(targetLocalTime, rowDelay, rowDelay + enterDuration);
+      const lineSlideP = getEasing('aeSmooth')(lineEnterRaw);
+      const lineAlpha =
+        options.isStaticCard || isOutgoing
+          ? cueMasterAlpha
+          : clamp01(lineSlideP) * cueMasterAlpha;
 
-        let tx = 0;
-        let ty = 0;
-        let s = 1;
-        let tkAlpha = 1;
-        let blurPx = 0;
-
-        if (!options.isStaticCard) {
-          if (activePreset === 'mask-slide') {
-            ty = (1 - lineSlideP) * (row.rowHeight * 0.92);
-          } else if (activePreset === 'punch-scale') {
-            if (tk.highlight) {
-              const punchP = easeOutBack(clamp01(tkRaw * 1.12));
-              s = lerp(1.18, 1.0, punchP);
-              tkAlpha = clamp01(tkRaw * 2.2);
-              blurPx = (1 - easeOutExpo(tkRaw)) * 5 * scale;
-            } else {
-              const normP = easeOutExpo(tkRaw);
-              ty = (1 - normP) * 20 * scale;
-              tkAlpha = clamp01(tkRaw * 1.8);
-            }
-          } else if (activePreset === 'highlight-sweep') {
-            const normP = spring(tkRaw, 0.72, 10);
-            ty = (1 - normP) * 24 * scale;
-            s = lerp(0.95, 1.0, normP);
-          } else if (activePreset === 'split-size') {
-            if (tk.highlight) {
-              const popP = spring(tkRaw, 0.62, 11);
-              s = lerp(1.2, 1.0, popP);
-              ty = (1 - popP) * 18 * scale;
-              blurPx = (1 - easeOutExpo(tkRaw)) * 5 * scale;
-            } else {
-              const softP = easeOutExpo(tkRaw);
-              ty = (1 - softP) * 22 * scale;
-              tkAlpha = lerp(0.0, 0.9, softP);
-            }
-          }
+      // Subtle, unified 6–10px vertical drift + soft scale settle (no harsh jumps or hard cuts)
+      const tokenTransforms = positioned.map((tk, tkIdx) => {
+        if (options.isStaticCard || isOutgoing) {
+          return { tx: 0, ty: 0, s: 1, tkAlpha: 1, blurPx: 0 };
         }
-
-        return { tx, ty, s, tkAlpha, blurPx };
+        const tokenDelay = rowDelay + tkIdx * 0.015;
+        const tkRaw = progressBetween(targetLocalTime, tokenDelay, tokenDelay + 0.22);
+        const eased = getEasing('aeSmooth')(tkRaw);
+        const ty = (1 - eased) * 9 * scale;
+        let s = 1;
+        if (activePreset === 'punch-scale' && tk.highlight) {
+          s = lerp(1.06, 1.0, eased);
+        } else if (activePreset === 'split-size' && tk.highlight) {
+          s = lerp(1.05, 1.0, eased);
+        } else if (activePreset === 'highlight-sweep') {
+          s = lerp(0.98, 1.0, eased);
+        }
+        return { tx: 0, ty, s, tkAlpha: lerp(0.35, 1, eased), blurPx: 0 };
       });
 
       ctx.save();
       ctx.globalAlpha = lineAlpha;
 
-      // Preset A: Masked Slide-Up (clip inside invisible bounding box + smooth shoot-up)
-      if (activePreset === 'mask-slide' && !options.isStaticCard) {
-        ctx.beginPath();
-        ctx.rect(0, rowY - 8 * scale, width, row.rowHeight + 16 * scale);
-        ctx.clip();
-      }
-
-      // Layer 3: Aligned 0deg highlight rectangles drawn strictly behind active Bangla word(s)
+      // Highlight pill lerp & soft fade over ~200ms
       const runs = buildHighlightRuns(positioned);
       const drawFilledBehind =
         activePreset === 'highlight-sweep' ||
@@ -1576,21 +1554,18 @@ export function renderFrame(ctx, width, height, time, options) {
           ? 'underline'
           : highlightStyle;
 
-      // Map each token index inside a highlight run to the run's lead transform so text & box stay perfectly locked
       /** @type {Record<number, { tx: number, ty: number, s: number, tkAlpha: number, blurPx: number, cx: number, cy: number }>} */
       const runTransformByTokenIdx = {};
       runs.forEach((run, runIdx) => {
-        const hlStart =
-          rowDelay + (activePreset === 'highlight-sweep' ? 0.14 : 0.22) + runIdx * 0.14;
-        const hlDur = activePreset === 'highlight-sweep' ? 0.38 : 0.42;
-        const hlRaw = options.isStaticCard ? 1 : progressBetween(localTime, hlStart, hlStart + hlDur);
-        const hlEaseP = options.isStaticCard
-          ? 1
-          : activePreset === 'highlight-sweep'
-          ? getEasing('aeSmooth')(hlRaw)
-          : easeOutExpo(hlRaw);
+        const hlStart = rowDelay + 0.02 + runIdx * 0.035;
+        const hlDur = 0.21;
+        const hlRaw =
+          options.isStaticCard || isOutgoing
+            ? 1
+            : progressBetween(targetLocalTime, hlStart, hlStart + hlDur);
+        const hlEaseP =
+          options.isStaticCard || isOutgoing ? 1 : getEasing('aeSmooth')(hlRaw);
 
-        // Lock highlight run vertically & in scale to the exact transform of its lead word
         const leadToken = run.tokens[0];
         const leadTf = tokenTransforms[leadToken.rowIdx] || { tx: 0, ty: 0, s: 1, tkAlpha: 1, blurPx: 0 };
         const runW = run.endX - run.startX;
@@ -1622,12 +1597,12 @@ export function renderFrame(ctx, width, height, time, options) {
           },
           hlEaseP,
           theme,
-          scale
+          scale,
+          hlEaseP
         );
         ctx.restore();
       });
 
-      // Layer 4: Render each Bangla token using the exact same baseline & horizontal coordinates
       positioned.forEach((tk, tkIdx) => {
         const tf = tokenTransforms[tkIdx];
         const runTf = tk.highlight ? runTransformByTokenIdx[tkIdx] : null;
@@ -1635,7 +1610,6 @@ export function renderFrame(ctx, width, height, time, options) {
         const drawTy = runTf ? runTf.ty : tf.ty;
         const drawS = runTf ? runTf.s : tf.s;
         const drawAlpha = runTf ? runTf.tkAlpha : tf.tkAlpha;
-        const drawBlur = runTf ? runTf.blurPx : tf.blurPx;
 
         ctx.save();
         ctx.font = makeFont(tk.fontWeight, tk.fontSize, theme.fontFamily);
@@ -1651,14 +1625,8 @@ export function renderFrame(ctx, width, height, time, options) {
           ctx.translate(-cx, -cy);
         }
 
-        // Subtle blur settle on Punch Scale-In / Split-Size (gracefully skipped if unsupported)
-        if (drawBlur > 0.35 && canUseFilter(ctx)) {
-          ctx.filter = `blur(${drawBlur.toFixed(1)}px)`;
-        }
-
         if (tk.highlight) {
           if (drawFilledBehind && shapeToUse !== 'underline') {
-            // Ultra-crisp contrast ink over highlight box (#162920 on #D9D28B, #F7F5E8 on #254336)
             ctx.fillStyle = theme.highlightTextColor || '#162920';
             ctx.shadowBlur = 0;
             ctx.shadowOffsetY = 0;
@@ -1698,7 +1666,6 @@ export function renderFrame(ctx, width, height, time, options) {
         }
 
         ctx.fillText(tk.text, tk.x, tk.baselineY);
-        if (canUseFilter(ctx)) ctx.filter = 'none';
         ctx.restore();
       });
 
@@ -1706,6 +1673,34 @@ export function renderFrame(ctx, width, height, time, options) {
     });
 
     ctx.restore();
+  };
+
+  // Video mode renders text ONLY on strict timestamp match, with silky outgoing cross-fade
+  if (hasStrictActiveCue && cue) {
+    if (!options.isStaticCard && hasStrictMatch && cueIndex > 0 && localTime < 0.2) {
+      const prevCue = options.cues[cueIndex - 1];
+      if (
+        prevCue &&
+        typeof prevCue.end === 'number' &&
+        cue.start - prevCue.end <= 0.45 &&
+        prevCue.tokens?.length
+      ) {
+        const outProgress = clamp01(localTime / 0.2);
+        const outAlpha = (1 - getEasing('aeSmooth')(outProgress)) * 0.52;
+        const outDrift = -outProgress * 8 * scale;
+        drawCueBlock(
+          prevCue,
+          cueIndex - 1,
+          Math.max(0.5, prevCue.end - prevCue.start),
+          Math.max(0.5, prevCue.end - prevCue.start),
+          outAlpha,
+          outDrift,
+          true
+        );
+      }
+    }
+
+    drawCueBlock(cue, cueIndex, localTime, duration, 1, 0, false);
   }
 
   // Layer 4.5: Speaking microphone + synced dual-side sound-wave arcs (Video mode only)
@@ -1722,13 +1717,20 @@ export function renderFrame(ctx, width, height, time, options) {
     const barH = Math.max(3, 5 * scale);
     const barX = (width - barW) / 2;
     const barY = height - 156 * scale;
+    const hasDarkBottomForBar =
+      !isLightBg ||
+      activeBgPreset?.type === 'video-brand-white' ||
+      (activeBgPreset?.bottomGlow?.rgb === '37, 67, 54' &&
+        activeBgPreset?.bottomGlow?.alpha >= 0.65);
 
     ctx.save();
-    ctx.fillStyle = isLightBg ? 'rgba(245, 242, 230, 0.28)' : 'rgba(255, 255, 255, 0.16)';
+    ctx.fillStyle = hasDarkBottomForBar
+      ? 'rgba(245, 242, 230, 0.28)'
+      : 'rgba(37, 67, 54, 0.16)';
     roundRectPath(ctx, barX, barY, barW, barH, barH / 2);
     ctx.fill();
 
-    ctx.fillStyle = isLightBg ? '#D9D28B' : theme.accent;
+    ctx.fillStyle = hasDarkBottomForBar ? '#D9D28B' : '#254336';
     roundRectPath(ctx, barX, barY, Math.max(barH, barW * overallP), barH, barH / 2);
     ctx.fill();
     ctx.restore();
