@@ -7,6 +7,7 @@
 import bgDuskClouds from '../assets/images/bg_dusk_clouds_1798094691694.jpg';
 import bgMistyNature from '../assets/images/bg_misty_nature_1798094690845.jpg';
 import bgCinematicBokeh from '../assets/images/bg_cinematic_bokeh_1798094692472.jpg';
+import { resolveAssetUrl } from './assetUrl.js';
 
 /** @type {Record<string, any>} */
 export const MOTION_THEMES = {
@@ -183,5 +184,9 @@ export function getThemeById(id) {
  * @param {string} id
  */
 export function getBackgroundById(id) {
-  return BACKGROUND_PRESETS.find((b) => b.id === id) || BACKGROUND_PRESETS[0];
+  const preset = BACKGROUND_PRESETS.find((b) => b.id === id) || BACKGROUND_PRESETS[0];
+  if (preset && preset.src) {
+    return { ...preset, src: resolveAssetUrl(preset.src) };
+  }
+  return preset;
 }

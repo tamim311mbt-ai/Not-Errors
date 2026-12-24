@@ -7,6 +7,7 @@
  */
 
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
+import { resolveAssetUrl } from './assetUrl.js';
 import { ensureImageLoaded, renderFrame } from './canvasDrawer.js';
 import { getBackgroundById, getThemeById } from './motionThemes.js';
 
@@ -101,8 +102,12 @@ async function findSupportedAudioConfig(sampleRate = 48000, channels = 2) {
  * Decode and resample uploaded audio Blob/URL to 48kHz stereo AudioBuffer for WebCodecs AAC.
  */
 async function decodeAudioForExport(audioUrl, targetSampleRate = 48000, targetChannels = 2) {
-  if (!audioUrl) return null;
-  const response = await fetch(audioUrl);
+  const resolvedUrl = resolveAssetUrl(audioUrl);
+  if (!resolvedUrl) return null;
+  const response = await fetch(resolvedUrl);
+  if (!response.ok) {
+    throw new Error('এক্সপোর্টের জন্য অডিও ফাইল লোড করা যায়নি।');
+  }
   const rawBytes = await response.arrayBuffer();
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   const ctx = new AudioCtx();
@@ -426,7 +431,7 @@ async function exportWithMediaRecorder(params) {
   let audioCtx = null;
   if (audioUrl) {
     try {
-      audioEl = new Audio(audioUrl);
+      audioEl = new Audio(resolveAssetUrl(audioUrl));
       audioEl.crossOrigin = 'anonymous';
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AudioCtx();

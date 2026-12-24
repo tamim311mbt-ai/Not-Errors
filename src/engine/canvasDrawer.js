@@ -16,6 +16,7 @@
  *  5. Brand watermark (clean unboxed subtle typography)
  */
 
+import { resolveAssetUrl } from './assetUrl.js';
 import { clamp01, easeOutBack, easeOutExpo, getEasing, lerp, progressBetween, spring } from './easing.js';
 import { getBackgroundById, getThemeById } from './motionThemes.js';
 import { findActiveCue } from './textParser.js';
@@ -32,17 +33,41 @@ export const KINETIC_PRESETS = [
 
 export const LAYOUT_MODES = ['centered', 'stack', 'offset-split'];
 
-/** Image cache keyed by URL to prevent flickering on 60fps redraws. */
+/** Image cache keyed by resolved URL to prevent flickering on 60fps redraws. */
 const imageCache = new Map();
 
+/** Subscribers notified when an async canvas image finishes loading or fails. */
+const assetListeners = new Set();
+
 /**
- * Load and cache an HTMLImageElement cleanly.
+ * Subscribe to async image load/error events so paused preview redraws cleanly.
+ * @param {(event: { type: 'loaded' | 'error', src: string }) => void} listener
+ * @returns {() => void}
+ */
+export function subscribeCanvasAssets(listener) {
+  assetListeners.add(listener);
+  return () => assetListeners.delete(listener);
+}
+
+function notifyAssetListeners(type, src) {
+  assetListeners.forEach((fn) => {
+    try {
+      fn({ type, src });
+    } catch {
+      // ignore listener errors
+    }
+  });
+}
+
+/**
+ * Load and cache an HTMLImageElement cleanly using BASE_URL-safe resolution.
  * @param {string} src
  * @returns {HTMLImageElement | null}
  */
 export function getCachedImage(src) {
-  if (!src) return null;
-  let entry = imageCache.get(src);
+  const resolved = resolveAssetUrl(src);
+  if (!resolved) return null;
+  let entry = imageCache.get(resolved);
   if (!entry) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -50,12 +75,15 @@ export function getCachedImage(src) {
     entry = { img, loaded: false, error: false };
     img.onload = () => {
       entry.loaded = true;
+      entry.error = false;
+      notifyAssetListeners('loaded', resolved);
     };
     img.onerror = () => {
       entry.error = true;
+      notifyAssetListeners('error', resolved);
     };
-    img.src = src;
-    imageCache.set(src, entry);
+    img.src = resolved;
+    imageCache.set(resolved, entry);
   }
   return entry.loaded ? entry.img : null;
 }
@@ -66,11 +94,12 @@ export function getCachedImage(src) {
  * @returns {Promise<HTMLImageElement | null>}
  */
 export function ensureImageLoaded(src) {
-  if (!src) return Promise.resolve(null);
-  const cached = getCachedImage(src);
+  const resolved = resolveAssetUrl(src);
+  if (!resolved) return Promise.resolve(null);
+  const cached = getCachedImage(resolved);
   if (cached) return Promise.resolve(cached);
   return new Promise((resolve) => {
-    const entry = imageCache.get(src);
+    const entry = imageCache.get(resolved);
     if (!entry) {
       resolve(null);
       return;
@@ -193,6 +222,15 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
     }
   }
 
+  // Custom solid background color override
+  if (bgId === 'custom-color' && options.bgColor) {
+    ctx.save();
+    ctx.fillStyle = options.bgColor;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+    return;
+  }
+
   const preset = getBackgroundById(bgId || theme.defaultBgId);
 
   if (preset.type === 'image' && preset.src) {
@@ -216,7 +254,7 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
   ctx.translate(-width / 2, -height / 2);
 
   if (preset.type === 'solid') {
-    ctx.fillStyle = preset.color || '#0c0c0f';
+    ctx.fillStyle = options.bgColor || preset.color || '#0c0c0f';
     ctx.fillRect(-40, -40, width + 80, height + 80);
     ctx.restore();
     return;
@@ -336,10 +374,26 @@ function drawOverlayAndVignette(ctx, width, height, theme, vignetteOverride, loc
 }
 
 /**
+ * Compute readable foreground ink (#254336 or #F7F5E8) for any hex highlight color.
+ */
+function pickContrastInk(hex) {
+  if (!hex || typeof hex !== 'string') return '#254336';
+  const clean = hex.replace('#', '').trim();
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return '#254336';
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.56 ? '#254336' : '#F7F5E8';
+}
+
+/**
  * Helper to build the font string cleanly for Anek Bangla (intact Bengali conjuncts).
  */
-function makeFont(weight, px) {
-  return `${weight} ${Math.round(px)}px "Anek Bangla", system-ui, sans-serif`;
+function makeFont(weight, px, fontFamily = 'Anek Bangla') {
+  const family = (fontFamily || 'Anek Bangla').replace(/["']/g, '').trim() || 'Anek Bangla';
+  return `${weight} ${Math.round(px)}px "${family}", "Anek Bangla", system-ui, sans-serif`;
 }
 
 /**
@@ -438,7 +492,7 @@ function layoutKineticRows(ctx, tokens, options) {
     const isEmph = tk.highlight && (isSplitSize || preset === 'punch-scale' || preset === 'highlight-sweep');
     const size = tk.highlight ? (isSplitSize ? emphasisSize : normalSize * 1.06) : normalSize;
     const weight = tk.highlight ? emphasisWeight : normalWeight;
-    ctx.font = makeFont(weight, size);
+    ctx.font = makeFont(weight, size, theme.fontFamily);
     const w = ctx.measureText(tk.text).width;
     const spaceAfter = ctx.measureText(' ').width * (tk.highlight ? 1.2 : 1.12);
     return {
@@ -549,7 +603,18 @@ function buildHighlightRuns(positionedTokens) {
  */
 export function renderFrame(ctx, width, height, time, options) {
   const scale = width / CANVAS_WIDTH;
-  const theme = getThemeById(options.themeId || 'documentary');
+  const baseTheme = getThemeById(options.themeId || 'documentary');
+  const fontFamily = (options.fontFamily || 'Anek Bangla').trim() || 'Anek Bangla';
+  const customAccent = options.accentColor || null;
+  const customText = options.textColor || null;
+  const theme = {
+    ...baseTheme,
+    fontFamily,
+    accent: customAccent || baseTheme.accent,
+    textColor: customText || baseTheme.textColor,
+    highlightTextColor: customAccent ? pickContrastInk(customAccent) : baseTheme.highlightTextColor,
+    ruleColor: customAccent || baseTheme.ruleColor,
+  };
   const highlightStyle = options.highlightStyle || theme.defaultHighlightStyle;
   const fontScale = options.fontScale || 1;
   const motionIntensity = options.motionIntensity ?? 1;
@@ -559,24 +624,35 @@ export function renderFrame(ctx, width, height, time, options) {
   ctx.clearRect(0, 0, width, height);
 
   // Strictly locate active cue where `time >= cue.start && time < cue.end`
-  const { cue, index: cueIndex, localTime, duration } = findActiveCue(options.cues, time);
-  const hasStrictActiveCue = Boolean(
-    cue &&
-      typeof cue.start === 'number' &&
-      typeof cue.end === 'number' &&
-      Number.isFinite(cue.start) &&
-      Number.isFinite(cue.end) &&
-      cue.end > cue.start &&
-      time >= cue.start &&
-      time < cue.end
+  const matched = findActiveCue(options.cues, time);
+  const hasStrictMatch = Boolean(
+    matched.cue &&
+      typeof matched.cue.start === 'number' &&
+      typeof matched.cue.end === 'number' &&
+      Number.isFinite(matched.cue.start) &&
+      Number.isFinite(matched.cue.end) &&
+      matched.cue.end > matched.cue.start &&
+      time >= matched.cue.start &&
+      time < matched.cue.end
   );
+
+  // Video mode NEVER falls back to untimed cues.
+  // Static Card mode may render its own single untimed card text when no timestamps exist yet.
+  const useStaticFallback = Boolean(
+    options.isStaticCard && !hasStrictMatch && options.fallbackStaticCue && options.fallbackStaticCue.tokens?.length
+  );
+  const cue = hasStrictMatch ? matched.cue : useStaticFallback ? options.fallbackStaticCue : null;
+  const cueIndex = hasStrictMatch ? matched.index : 0;
+  const localTime = hasStrictMatch ? matched.localTime : 1;
+  const duration = hasStrictMatch ? matched.duration : 4;
+  const hasStrictActiveCue = Boolean(hasStrictMatch || useStaticFallback);
 
   // Smooth continuous slow zoom (1.0 -> 1.06x) + beat-sync push on active scene cuts
   const cameraZoom = computeCameraZoom(
     time,
     options.totalDuration,
-    hasStrictActiveCue ? localTime : 0,
-    hasStrictActiveCue,
+    hasStrictMatch ? localTime : 0,
+    hasStrictMatch,
     motionIntensity,
     options.isStaticCard
   );
@@ -591,12 +667,12 @@ export function renderFrame(ctx, width, height, time, options) {
     height,
     theme,
     options.vignetteStrength,
-    hasStrictActiveCue ? localTime : null,
+    hasStrictMatch ? localTime : null,
     motionIntensity,
     options.isStaticCard
   );
 
-  // Never fall back to drawing all lines or untimed script cues — render text ONLY for strict match
+  // Video mode renders text ONLY on strict timestamp match
   if (hasStrictActiveCue && cue) {
     // Auto-rotate through all 4 kinetic typography presets per line/beat!
     const activePreset =
@@ -655,7 +731,7 @@ export function renderFrame(ctx, width, height, time, options) {
       ctx.save();
       ctx.globalAlpha = cueMasterAlpha * kickerEnter * 0.84;
       const kickerSize = Math.round(28 * scale);
-      ctx.font = `600 ${kickerSize}px "Anek Bangla", system-ui, sans-serif`;
+      ctx.font = makeFont(600, kickerSize, theme.fontFamily);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.fillStyle = theme.accent === '#F7F5E8' ? '#D9D28B' : theme.accent;
@@ -829,7 +905,7 @@ export function renderFrame(ctx, width, height, time, options) {
         }
 
         ctx.save();
-        ctx.font = makeFont(tk.fontWeight, tk.fontSize);
+        ctx.font = makeFont(tk.fontWeight, tk.fontSize, theme.fontFamily);
         ctx.textBaseline = 'top';
         ctx.textAlign = 'left';
         ctx.globalAlpha = lineAlpha * tkAlpha;
@@ -910,10 +986,10 @@ export function renderFrame(ctx, width, height, time, options) {
   if (watermark) {
     ctx.save();
     ctx.globalAlpha = theme.watermarkOpacity ?? 0.55;
-    ctx.font = `600 ${Math.round(30 * scale)}px "Anek Bangla", system-ui, sans-serif`;
+    ctx.font = makeFont(600, 30 * scale, theme.fontFamily);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#D9D28B';
+    ctx.fillStyle = options.accentColor || '#D9D28B';
     ctx.shadowColor = 'rgba(0,0,0,0.45)';
     ctx.shadowBlur = 12 * scale;
     ctx.fillText(watermark, width / 2, height - 108 * scale);

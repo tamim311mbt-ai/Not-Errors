@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Clapperboard,
   Download,
   FileText,
+  Film,
+  Image as ImageIcon,
   Lock,
   Palette,
+  RotateCcw,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import { PinGate } from './components/PinGate';
 import { PreviewStage } from './components/PreviewStage';
@@ -13,6 +18,7 @@ import { ScriptSyncPanel } from './components/ScriptSyncPanel';
 import { StylePanel } from './components/StylePanel';
 import { ExportSheet } from './components/ExportSheet';
 import { SettingsSheet } from './components/SettingsSheet';
+import { resolveAssetUrl } from './engine/assetUrl.js';
 import { getThemeById } from './engine/motionThemes.js';
 import { analyzeAudioWaveform } from './engine/audioWaveform.js';
 import {
@@ -31,9 +37,11 @@ import { exportSingleCardPng, triggerBlobDownload } from './engine/videoExporter
 import { useAnimation } from './hooks/useAnimation.js';
 
 type TabId = 'studio' | 'script' | 'style' | 'export';
+type WorkspaceMode = 'video' | 'card';
 
 const STORAGE_KEYS = {
-  project: 'not_errors_project_v1',
+  workspace: 'not_errors_workspace_v2',
+  legacyProject: 'not_errors_project_v1',
   pin: 'not_errors_admin_pin',
   pinEnabled: 'not_errors_pin_enabled',
   unlockedSession: 'not_errors_unlocked_session',
@@ -46,7 +54,7 @@ interface StoredCueEntry {
   text: string;
 }
 
-interface StoredProject {
+interface DraftState {
   script: string;
   tapTimestamps: number[];
   importedCues: StoredCueEntry[];
@@ -55,6 +63,10 @@ interface StoredProject {
   themeId: string;
   highlightStyle: string;
   bgId: string;
+  bgColor: string | null;
+  textColor: string | null;
+  accentColor: string | null;
+  fontFamily: string;
   fontScale: number;
   vignetteStrength: number;
   motionIntensity: number;
@@ -64,9 +76,41 @@ interface StoredProject {
   kineticMode: string;
   autoKeywords: boolean;
   wordsPerScreen: number;
+  currentTime: number;
+  chunkOffsets: Record<string, number>;
 }
 
-const DEFAULT_PROJECT: StoredProject = {
+interface WorkspaceState {
+  activeMode: WorkspaceMode;
+  drafts: {
+    video: DraftState;
+    card: DraftState;
+  };
+}
+
+interface ModeMediaSlot {
+  audioUrl: string | null;
+  audioFileName: string | null;
+  audioDuration: number;
+  waveformPeaks: number[];
+  waveformBeats: number[];
+  customVideoUrl: string | null;
+  customImageUrl: string | null;
+  customMediaName: string | null;
+}
+
+const EMPTY_MEDIA_SLOT: ModeMediaSlot = {
+  audioUrl: null,
+  audioFileName: null,
+  audioDuration: 0,
+  waveformPeaks: [],
+  waveformBeats: [],
+  customVideoUrl: null,
+  customImageUrl: null,
+  customMediaName: null,
+};
+
+const DEFAULT_VIDEO_DRAFT: DraftState = {
   script: DEFAULT_SCRIPT,
   tapTimestamps: [],
   importedCues: [],
@@ -75,6 +119,10 @@ const DEFAULT_PROJECT: StoredProject = {
   themeId: 'documentary',
   highlightStyle: 'marker',
   bgId: 'not-errors-forest',
+  bgColor: null,
+  textColor: null,
+  accentColor: null,
+  fontFamily: 'Anek Bangla',
   fontScale: 1,
   vignetteStrength: 0.58,
   motionIntensity: 1,
@@ -84,17 +132,96 @@ const DEFAULT_PROJECT: StoredProject = {
   kineticMode: 'auto',
   autoKeywords: true,
   wordsPerScreen: 0,
+  currentTime: 0.6,
+  chunkOffsets: {},
 };
 
-function loadStoredProject(): StoredProject {
+const DEFAULT_CARD_DRAFT: DraftState = {
+  script: 'ভালো চিন্তা থেকেই *সুন্দর কাজ* জন্ম নেয়',
+  tapTimestamps: [],
+  importedCues: [],
+  importedFormat: 'none',
+  importedFileName: null,
+  themeId: 'documentary',
+  highlightStyle: 'marker',
+  bgId: 'solid-forest',
+  bgColor: '#254336',
+  textColor: '#F7F5E8',
+  accentColor: '#D9D28B',
+  fontFamily: 'Anek Bangla',
+  fontScale: 1.04,
+  vignetteStrength: 0.52,
+  motionIntensity: 0,
+  watermarkText: 'Not Errors',
+  kickerText: 'আজকের ভাবনা',
+  showProgressLine: false,
+  kineticMode: 'mask-slide',
+  autoKeywords: true,
+  wordsPerScreen: 0,
+  currentTime: 0,
+  chunkOffsets: {},
+};
+
+function createDefaultWorkspace(): WorkspaceState {
+  return {
+    activeMode: 'video',
+    drafts: {
+      video: { ...DEFAULT_VIDEO_DRAFT },
+      card: { ...DEFAULT_CARD_DRAFT },
+    },
+  };
+}
+
+function normalizeDraft(raw: any, fallback: DraftState): DraftState {
+  if (!raw || typeof raw !== 'object') return { ...fallback };
+  return {
+    ...fallback,
+    ...raw,
+    fontFamily: typeof raw.fontFamily === 'string' && raw.fontFamily.trim() ? raw.fontFamily : 'Anek Bangla',
+    currentTime: typeof raw.currentTime === 'number' && Number.isFinite(raw.currentTime) ? Math.max(0, raw.currentTime) : fallback.currentTime,
+    chunkOffsets: raw.chunkOffsets && typeof raw.chunkOffsets === 'object' ? raw.chunkOffsets : {},
+    tapTimestamps: Array.isArray(raw.tapTimestamps) ? raw.tapTimestamps : [],
+    importedCues: Array.isArray(raw.importedCues) ? raw.importedCues : [],
+  };
+}
+
+function loadStoredWorkspace(): WorkspaceState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.project);
-    if (!raw) return DEFAULT_PROJECT;
-    const parsed = JSON.parse(raw);
-    return { ...DEFAULT_PROJECT, ...parsed };
+    const raw = localStorage.getItem(STORAGE_KEYS.workspace);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const activeMode: WorkspaceMode = parsed?.activeMode === 'card' ? 'card' : 'video';
+      return {
+        activeMode,
+        drafts: {
+          video: normalizeDraft(parsed?.drafts?.video, DEFAULT_VIDEO_DRAFT),
+          card: normalizeDraft(parsed?.drafts?.card, DEFAULT_CARD_DRAFT),
+        },
+      };
+    }
+
+    // Seamless one-time migration from legacy v1 single-project storage
+    const legacyRaw = localStorage.getItem(STORAGE_KEYS.legacyProject);
+    if (legacyRaw) {
+      const legacyParsed = JSON.parse(legacyRaw);
+      return {
+        activeMode: 'video',
+        drafts: {
+          video: normalizeDraft(legacyParsed, DEFAULT_VIDEO_DRAFT),
+          card: { ...DEFAULT_CARD_DRAFT },
+        },
+      };
+    }
   } catch {
-    return DEFAULT_PROJECT;
+    // fallback to defaults
   }
+  return createDefaultWorkspace();
+}
+
+function revokeSlotUrls(slot: ModeMediaSlot) {
+  if (slot.audioUrl) URL.revokeObjectURL(slot.audioUrl);
+  if (slot.customVideoUrl) URL.revokeObjectURL(slot.customVideoUrl);
+  if (slot.customImageUrl) URL.revokeObjectURL(slot.customImageUrl);
 }
 
 export default function App() {
@@ -123,31 +250,26 @@ export default function App() {
     }
   });
 
+  // Shared workspace state with separate auto-saved draft slots for `video` and `card`
+  const [workspace, setWorkspace] = useState<WorkspaceState>(loadStoredWorkspace);
+  const activeMode = workspace.activeMode;
+  const project = workspace.drafts[activeMode];
+
+  // Separate ephemeral media slots per mode so switching never loses uploads
+  const [mediaByMode, setMediaByMode] = useState<{ video: ModeMediaSlot; card: ModeMediaSlot }>({
+    video: { ...EMPTY_MEDIA_SLOT },
+    card: { ...EMPTY_MEDIA_SLOT },
+  });
+  const activeMedia = mediaByMode[activeMode];
+
+  const [isAnalyzingWaveform, setIsAnalyzingWaveform] = useState(false);
+
   // Studio navigation & modals
   const [activeTab, setActiveTab] = useState<TabId>('studio');
   const [desktopPanel, setDesktopPanel] = useState<'script' | 'style' | 'export'>('script');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-
-  // Project state
-  const [project, setProject] = useState<StoredProject>(loadStoredProject);
-
-  // Ephemeral media state (audio upload & custom video/image background)
-  const [audioUrl, setAudioUrl] = useState<string | null>(null);
-  const [audioFileName, setAudioFileName] = useState<string | null>(null);
-  const [audioDuration, setAudioDuration] = useState<number>(0);
-
-  // Client-side decoded audio waveform & beat markers
-  const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
-  const [waveformBeats, setWaveformBeats] = useState<number[]>([]);
-  const [isAnalyzingWaveform, setIsAnalyzingWaveform] = useState(false);
-
-  // Per-chunk manual nudge offsets (-0.2s / +0.2s / beat snap)
-  const [chunkOffsets, setChunkOffsets] = useState<Record<string, number>>({});
-
-  const [customVideoUrl, setCustomVideoUrl] = useState<string | null>(null);
-  const [customImageUrl, setCustomImageUrl] = useState<string | null>(null);
-  const [customMediaName, setCustomMediaName] = useState<string | null>(null);
+  const [statusIssues, setStatusIssues] = useState<Array<{ id: string; message: string }>>([]);
 
   // Tap-to-Sync state
   const [isSyncMode, setIsSyncMode] = useState(false);
@@ -155,6 +277,52 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const customVideoRef = useRef<HTMLVideoElement | null>(null);
+  const mediaByModeRef = useRef(mediaByMode);
+  mediaByModeRef.current = mediaByMode;
+
+  const updateDraft = useCallback(
+    (mode: WorkspaceMode, updater: DraftState | ((prev: DraftState) => DraftState)) => {
+      setWorkspace((prev) => {
+        const current = prev.drafts[mode];
+        const next = typeof updater === 'function' ? updater(current) : updater;
+        return {
+          ...prev,
+          drafts: {
+            ...prev.drafts,
+            [mode]: next,
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const setProject = useCallback(
+    (updater: DraftState | ((prev: DraftState) => DraftState)) => {
+      updateDraft(activeMode, updater);
+    },
+    [activeMode, updateDraft]
+  );
+
+  const updateMediaSlot = useCallback(
+    (mode: WorkspaceMode, updater: (prev: ModeMediaSlot) => ModeMediaSlot) => {
+      setMediaByMode((prev) => ({
+        ...prev,
+        [mode]: updater(prev[mode]),
+      }));
+    },
+    []
+  );
+
+  const setChunkOffsets = useCallback(
+    (updater: Record<string, number> | ((prev: Record<string, number>) => Record<string, number>)) => {
+      setProject((prev) => ({
+        ...prev,
+        chunkOffsets: typeof updater === 'function' ? updater(prev.chunkOffsets) : updater,
+      }));
+    },
+    [setProject]
+  );
 
   // Keep mobile and desktop tab selections in sync when switching between editing tabs
   const selectTab = (tab: TabId) => {
@@ -164,14 +332,14 @@ export default function App() {
     }
   };
 
-  // Persist project settings locally
+  // Auto-save full workspace (activeMode + both `card` and `video` drafts) to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEYS.project, JSON.stringify(project));
+      localStorage.setItem(STORAGE_KEYS.workspace, JSON.stringify(workspace));
     } catch {
       // ignore storage quota failures
     }
-  }, [project]);
+  }, [workspace]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -180,14 +348,27 @@ export default function App() {
     }, 2600);
   }, []);
 
-  // Cleanup object URLs on unmount
+  const addStatusIssue = useCallback((issue: { id: string; message: string }) => {
+    setStatusIssues((prev) => {
+      if (prev.some((item) => item.id === issue.id && item.message === issue.message)) {
+        return prev;
+      }
+      const next = prev.filter((item) => item.id !== issue.id);
+      return [...next, issue];
+    });
+  }, []);
+
+  const dismissStatusIssue = useCallback((id: string) => {
+    setStatusIssues((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  // Cleanup all object URLs only on app unmount
   useEffect(() => {
     return () => {
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
-      if (customVideoUrl) URL.revokeObjectURL(customVideoUrl);
-      if (customImageUrl) URL.revokeObjectURL(customImageUrl);
+      revokeSlotUrls(mediaByModeRef.current.video);
+      revokeSlotUrls(mediaByModeRef.current.card);
     };
-  }, [audioUrl, customVideoUrl, customImageUrl]);
+  }, []);
 
   // Parse script lines (untimed by default — timestamps stay null until explicitly synced)
   const rawCues = useMemo(
@@ -211,10 +392,12 @@ export default function App() {
   }, [parsedImportedCues]);
 
   const totalDuration = useMemo(() => {
-    if (audioUrl && audioDuration > 0.5) return Math.max(audioDuration, maxImportedEnd);
+    if (activeMedia.audioUrl && activeMedia.audioDuration > 0.5) {
+      return Math.max(activeMedia.audioDuration, maxImportedEnd);
+    }
     if (maxImportedEnd > 0.5) return maxImportedEnd;
     return estimateScriptDuration(project.script);
-  }, [audioUrl, audioDuration, maxImportedEnd, project.script]);
+  }, [activeMedia.audioUrl, activeMedia.audioDuration, maxImportedEnd, project.script]);
 
   const syncSource: 'none' | 'srt' | 'json' | 'tap' | 'auto' = useMemo(() => {
     if (parsedImportedCues.length > 0) {
@@ -227,30 +410,39 @@ export default function App() {
     return 'none';
   }, [parsedImportedCues.length, project.importedFormat, project.tapTimestamps.length]);
 
-  // Analyze uploaded audio locally for waveform peaks & beat markers
+  // Analyze active mode's uploaded audio locally for waveform peaks & beat markers
+  const activeAudioUrl = activeMedia.audioUrl;
   useEffect(() => {
-    if (!audioUrl) {
-      setWaveformPeaks([]);
-      setWaveformBeats([]);
+    if (!activeAudioUrl) {
       setIsAnalyzingWaveform(false);
       return;
     }
 
     let cancelled = false;
+    const targetMode = activeMode;
     setIsAnalyzingWaveform(true);
-    analyzeAudioWaveform(audioUrl, { barCount: 120, maxBeats: 72 })
+    analyzeAudioWaveform(activeAudioUrl, { barCount: 120, maxBeats: 72 })
       .then((res) => {
         if (cancelled) return;
-        setWaveformPeaks(res.peaks || []);
-        setWaveformBeats(res.beats || []);
-        if (res.duration > 0.5) {
-          setAudioDuration((prev) => (prev > 0.5 ? prev : res.duration));
-        }
+        dismissStatusIssue('waveform');
+        updateMediaSlot(targetMode, (prev) => ({
+          ...prev,
+          waveformPeaks: res.peaks || [],
+          waveformBeats: res.beats || [],
+          audioDuration: prev.audioDuration > 0.5 ? prev.audioDuration : res.duration || 0,
+        }));
       })
       .catch(() => {
         if (cancelled) return;
-        setWaveformPeaks([]);
-        setWaveformBeats([]);
+        updateMediaSlot(targetMode, (prev) => ({
+          ...prev,
+          waveformPeaks: [],
+          waveformBeats: [],
+        }));
+        addStatusIssue({
+          id: 'waveform',
+          message: 'অডিও ওয়েভফর্ম বিশ্লেষণ করা যায়নি — প্লেব্যাক ও সিঙ্ক চালু আছে।',
+        });
       })
       .finally(() => {
         if (!cancelled) setIsAnalyzingWaveform(false);
@@ -259,7 +451,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [audioUrl]);
+  }, [activeAudioUrl, activeMode, addStatusIssue, dismissStatusIssue, updateMediaSlot]);
 
   // Base per-line cues (either imported SRT/JSON or per-line Tap-to-Sync)
   const baseCues = useMemo(() => {
@@ -272,27 +464,45 @@ export default function App() {
   // Sequentially split lines into 1/2/3/4-word chunks (or full line) with proportional timing & safe nudge offsets
   const cues = useMemo(() => {
     const chunked = chunkCuesByWords(baseCues, project.wordsPerScreen, project.autoKeywords);
-    return applyChunkOffsets(chunked, chunkOffsets, totalDuration);
-  }, [baseCues, project.wordsPerScreen, project.autoKeywords, chunkOffsets, totalDuration]);
+    return applyChunkOffsets(chunked, project.chunkOffsets, totalDuration);
+  }, [baseCues, project.wordsPerScreen, project.autoKeywords, project.chunkOffsets, totalDuration]);
 
-  // Memoize render options object for 60fps canvas loop
+  // Static Card preview cue (used ONLY in `card` mode when no timestamps match — Video stays strictly synced!)
+  const fallbackStaticCue = useMemo(() => {
+    if (activeMode !== 'card') return null;
+    if (rawCues.length === 0) return null;
+    const allTokens = rawCues.flatMap((c: any) => c.tokens || []);
+    if (allTokens.length === 0) return null;
+    return {
+      ...rawCues[0],
+      tokens: allTokens,
+    };
+  }, [activeMode, rawCues]);
+
+  // Memoize render options object for instant canvas redraws
   const renderOptions = useMemo(
     () => ({
       cues,
       totalDuration,
+      isStaticCard: activeMode === 'card',
+      fallbackStaticCue,
       themeId: project.themeId,
       highlightStyle: project.highlightStyle,
       bgId: project.bgId,
-      customImageUrl,
+      bgColor: project.bgColor,
+      textColor: project.textColor,
+      accentColor: project.accentColor,
+      fontFamily: project.fontFamily || 'Anek Bangla',
+      customImageUrl: activeMedia.customImageUrl,
       fontScale: project.fontScale,
       vignetteStrength: project.vignetteStrength,
-      motionIntensity: project.motionIntensity,
+      motionIntensity: activeMode === 'card' ? 0 : project.motionIntensity,
       watermarkText: project.watermarkText,
       kickerText: project.kickerText,
-      showProgressLine: project.showProgressLine,
+      showProgressLine: activeMode === 'card' ? false : project.showProgressLine,
       kineticMode: project.kineticMode,
     }),
-    [cues, totalDuration, project, customImageUrl]
+    [activeMode, cues, fallbackStaticCue, totalDuration, project, activeMedia.customImageUrl]
   );
 
   const {
@@ -304,57 +514,156 @@ export default function App() {
     togglePlay,
     seek,
     getCurrentTime,
+    redraw,
   } = useAnimation({
     canvasRef,
     audioRef,
-    hasAudio: Boolean(audioUrl),
+    hasAudio: activeMode === 'video' && Boolean(activeMedia.audioUrl),
     totalDuration,
     renderOptions,
     customVideoRef,
+    onMediaError: addStatusIssue,
+    onMediaLoaded: dismissStatusIssue,
   });
+
+  // Restore saved `currentTime` for the initial active mode on first mount
+  const didInitialSeekRef = useRef(false);
+  useEffect(() => {
+    if (didInitialSeekRef.current) return;
+    didInitialSeekRef.current = true;
+    seek(workspace.drafts[workspace.activeMode].currentTime || 0);
+  }, [seek, workspace.activeMode, workspace.drafts]);
+
+  // Keep active draft's `currentTime` synced in workspace state when paused/scrubbed/updated
+  const handleSeek = useCallback(
+    (t: number) => {
+      seek(t);
+      const clamped = Math.max(0, Math.min(totalDuration || 1, Number(t) || 0));
+      setProject((prev) =>
+        Math.abs(prev.currentTime - clamped) < 0.01 ? prev : { ...prev, currentTime: clamped }
+      );
+    },
+    [seek, setProject, totalDuration]
+  );
+
+  // Switch cleanly between Video and Card without unmounting editors or canvas
+  const handleSwitchMode = (nextMode: WorkspaceMode) => {
+    if (nextMode === activeMode) return;
+    pause();
+    setIsSyncMode(false);
+    const outgoingTime = getCurrentTime();
+    const incomingTime = workspace.drafts[nextMode].currentTime || 0;
+
+    setWorkspace((prev) => ({
+      activeMode: nextMode,
+      drafts: {
+        ...prev.drafts,
+        [prev.activeMode]: {
+          ...prev.drafts[prev.activeMode],
+          currentTime: outgoingTime,
+        },
+      },
+    }));
+
+    // Seek immediately so canvas repaints the incoming draft frame cleanly
+    seek(incomingTime);
+    showToast(nextMode === 'card' ? 'কার্ড মোড চালু — ড্রাফট সংরক্ষিত' : 'ভিডিও মোড চালু — ড্রাফট সংরক্ষিত');
+  };
+
+  // Reset only the active mode's draft (preserving the other mode completely!)
+  const handleResetActiveDraft = () => {
+    pause();
+    setIsSyncMode(false);
+    const targetMode = activeMode;
+    const defaultDraft = targetMode === 'card' ? { ...DEFAULT_CARD_DRAFT } : { ...DEFAULT_VIDEO_DRAFT };
+
+    revokeSlotUrls(mediaByModeRef.current[targetMode]);
+    updateMediaSlot(targetMode, () => ({ ...EMPTY_MEDIA_SLOT }));
+    dismissStatusIssue('audio');
+    dismissStatusIssue('video');
+    dismissStatusIssue('waveform');
+
+    updateDraft(targetMode, defaultDraft);
+    seek(defaultDraft.currentTime);
+    showToast(targetMode === 'card' ? 'কার্ড ড্রাফট রিসেট হয়েছে' : 'ভিডিও ড্রাফট রিসেট হয়েছে');
+  };
+
+  const handleResetAllWorkspace = () => {
+    pause();
+    setIsSyncMode(false);
+    revokeSlotUrls(mediaByModeRef.current.video);
+    revokeSlotUrls(mediaByModeRef.current.card);
+    setMediaByMode({ video: { ...EMPTY_MEDIA_SLOT }, card: { ...EMPTY_MEDIA_SLOT } });
+    dismissStatusIssue('audio');
+    dismissStatusIssue('video');
+    dismissStatusIssue('waveform');
+    const fresh = createDefaultWorkspace();
+    setWorkspace(fresh);
+    seek(fresh.drafts.video.currentTime);
+    showToast('সম্পূর্ণ ওয়ার্কস্পেস রিসেট হয়েছে');
+  };
 
   const activeCueIndex = useMemo(() => findActiveCue(cues, currentTime).index, [cues, currentTime]);
 
-  // Upload voiceover audio (.mp3 / .wav)
+  // Upload voiceover audio (.mp3 / .wav) for current mode
   const handleUploadAudio = (file: File) => {
-    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    const prevUrl = activeMedia.audioUrl;
+    if (prevUrl) URL.revokeObjectURL(prevUrl);
     const url = URL.createObjectURL(file);
-    setAudioUrl(url);
-    setAudioFileName(file.name);
-    setAudioDuration(0);
-    setProject((p) => ({ ...p, tapTimestamps: [] }));
-    setChunkOffsets({});
+    dismissStatusIssue('audio');
+    dismissStatusIssue('waveform');
+    updateMediaSlot(activeMode, (prev) => ({
+      ...prev,
+      audioUrl: url,
+      audioFileName: file.name,
+      audioDuration: 0,
+      waveformPeaks: [],
+      waveformBeats: [],
+    }));
+    setProject((p) => ({ ...p, tapTimestamps: [], chunkOffsets: {}, currentTime: 0 }));
     seek(0);
     showToast('অডিও লোড হয়েছে — এখন সিঙ্ক করুন');
   };
 
   const handleRemoveAudio = () => {
     pause();
-    if (audioUrl) URL.revokeObjectURL(audioUrl);
-    setAudioUrl(null);
-    setAudioFileName(null);
-    setAudioDuration(0);
-    setWaveformPeaks([]);
-    setWaveformBeats([]);
+    if (activeMedia.audioUrl) URL.revokeObjectURL(activeMedia.audioUrl);
+    dismissStatusIssue('audio');
+    dismissStatusIssue('waveform');
+    updateMediaSlot(activeMode, (prev) => ({
+      ...prev,
+      audioUrl: null,
+      audioFileName: null,
+      audioDuration: 0,
+      waveformPeaks: [],
+      waveformBeats: [],
+    }));
     setIsSyncMode(false);
-    seek(0);
+    handleSeek(0);
   };
 
-  // Upload custom background loop video or photo
+  // Upload custom background loop video or photo for current mode
   const handleUploadCustomBg = (file: File) => {
     const isVideo = file.type.startsWith('video/');
     const url = URL.createObjectURL(file);
 
     if (isVideo) {
-      if (customVideoUrl) URL.revokeObjectURL(customVideoUrl);
-      setCustomVideoUrl(url);
-      setCustomMediaName(file.name);
+      if (activeMedia.customVideoUrl) URL.revokeObjectURL(activeMedia.customVideoUrl);
+      dismissStatusIssue('video');
+      updateMediaSlot(activeMode, (prev) => ({
+        ...prev,
+        customVideoUrl: url,
+        customMediaName: file.name,
+      }));
       setProject((p) => ({ ...p, bgId: 'custom-video' }));
       showToast('লুপ ভিডিও ব্যাকগ্রাউন্ডে যুক্ত হয়েছে');
     } else {
-      if (customImageUrl) URL.revokeObjectURL(customImageUrl);
-      setCustomImageUrl(url);
-      setCustomMediaName(file.name);
+      if (activeMedia.customImageUrl) URL.revokeObjectURL(activeMedia.customImageUrl);
+      updateMediaSlot(activeMode, (prev) => ({
+        ...prev,
+        customImageUrl: url,
+        customMediaName: file.name,
+      }));
       setProject((p) => ({ ...p, bgId: 'custom-image' }));
       showToast('ছবি ব্যাকগ্রাউন্ডে যুক্ত হয়েছে');
     }
@@ -362,11 +671,15 @@ export default function App() {
 
   const handleClearCustomBg = () => {
     const theme = getThemeById(project.themeId);
-    if (customVideoUrl) URL.revokeObjectURL(customVideoUrl);
-    if (customImageUrl) URL.revokeObjectURL(customImageUrl);
-    setCustomVideoUrl(null);
-    setCustomImageUrl(null);
-    setCustomMediaName(null);
+    if (activeMedia.customVideoUrl) URL.revokeObjectURL(activeMedia.customVideoUrl);
+    if (activeMedia.customImageUrl) URL.revokeObjectURL(activeMedia.customImageUrl);
+    dismissStatusIssue('video');
+    updateMediaSlot(activeMode, (prev) => ({
+      ...prev,
+      customVideoUrl: null,
+      customImageUrl: null,
+      customMediaName: null,
+    }));
     setProject((p) => ({ ...p, bgId: theme.defaultBgId }));
   };
 
@@ -379,7 +692,7 @@ export default function App() {
       highlightStyle: theme.defaultHighlightStyle,
       vignetteStrength: theme.vignetteStrength,
       bgId:
-        prev.bgId === 'custom-video' || prev.bgId === 'custom-image'
+        prev.bgId === 'custom-video' || prev.bgId === 'custom-image' || prev.bgId === 'custom-color'
           ? prev.bgId
           : theme.defaultBgId,
     }));
@@ -403,6 +716,8 @@ export default function App() {
         importedFormat: 'none',
         importedFileName: null,
         tapTimestamps: [],
+        chunkOffsets: {},
+        currentTime: 0,
       }));
       setIsSyncMode(false);
       pause();
@@ -420,6 +735,8 @@ export default function App() {
         text: c.rawText,
       }));
       const syncedScript = imported.map((c: any) => c.rawText).join('\n');
+      const startAt =
+        imported[0] && typeof imported[0].start === 'number' ? imported[0].start + 0.05 : 0;
       setProject((prev) => ({
         ...prev,
         script: syncedScript,
@@ -427,12 +744,12 @@ export default function App() {
         importedFormat: format,
         importedFileName: filename || `${format.toUpperCase()} পেস্ট`,
         tapTimestamps: [],
+        chunkOffsets: {},
+        currentTime: startAt,
       }));
       setIsSyncMode(false);
       pause();
-      if (imported[0] && typeof imported[0].start === 'number') {
-        seek(imported[0].start + 0.05);
-      }
+      seek(startAt);
       showToast(`${imported.length} টি ${format.toUpperCase()} লাইন লোড হয়েছে`);
       return null;
     } catch (err: any) {
@@ -447,8 +764,8 @@ export default function App() {
       importedCues: [],
       importedFormat: 'none',
       importedFileName: null,
+      chunkOffsets: {},
     }));
-    setChunkOffsets({});
     showToast('ইমপোর্ট করা টাইমস্ট্যাম্প মুছে ফেলা হয়েছে');
   };
 
@@ -460,8 +777,9 @@ export default function App() {
       importedFormat: 'none',
       importedFileName: null,
       tapTimestamps: [],
+      chunkOffsets: {},
+      currentTime: 0,
     }));
-    setChunkOffsets({});
     setIsSyncMode(true);
     seek(0);
     await play();
@@ -481,9 +799,9 @@ export default function App() {
           showToast('সব লাইন সিঙ্ক সম্পন্ন হয়েছে');
         }, 120);
       }
-      return { ...prev, tapTimestamps: nextTaps };
+      return { ...prev, tapTimestamps: nextTaps, currentTime: Number(t.toFixed(3)) };
     });
-  }, [getCurrentTime, rawCues.length, showToast]);
+  }, [getCurrentTime, rawCues.length, setProject, showToast]);
 
   const handleStopTapSync = () => {
     setIsSyncMode(false);
@@ -499,18 +817,18 @@ export default function App() {
       end: c.end,
       text: c.rawText,
     }));
+    const startAt = split[0] && typeof split[0].start === 'number' ? split[0].start + 0.05 : 0;
     setProject((p) => ({
       ...p,
       importedCues: stored,
       importedFormat: 'auto',
       importedFileName: null,
       tapTimestamps: [],
+      chunkOffsets: {},
+      currentTime: startAt,
     }));
-    setChunkOffsets({});
     setIsSyncMode(false);
-    if (split[0] && typeof split[0].start === 'number') {
-      seek(split[0].start + 0.05);
-    }
+    seek(startAt);
     showToast(`${split.length} টি লাইন স্বয়ংক্রিয়ভাবে ভাগ হয়েছে`);
   };
 
@@ -521,18 +839,17 @@ export default function App() {
       importedFormat: 'none',
       importedFileName: null,
       tapTimestamps: [],
+      chunkOffsets: {},
     }));
-    setChunkOffsets({});
     setIsSyncMode(false);
-    showToast('টাইমস্ট্যাম্প মুছে ফেলা হয়েছে — ক্যানভাস এখন ফাঁকা');
+    showToast('টাইমস্ট্যাম্প মুছে ফেলা হয়েছে');
   };
 
   const handleChangeWordsPerScreen = (count: number) => {
-    setProject((p) => ({ ...p, wordsPerScreen: count }));
-    setChunkOffsets({});
+    setProject((p) => ({ ...p, wordsPerScreen: count, chunkOffsets: {} }));
   };
 
-  // Fine-tune individual cue/chunk start timestamp by ±0.2s without overlapping neighbors or building dead offset debt
+  // Fine-tune individual cue/chunk start timestamp by ±0.2s without overlapping neighbors
   const handleNudgeCue = (index: number, delta: number) => {
     const target = cues[index];
     if (
@@ -586,14 +903,14 @@ export default function App() {
       ...prev,
       [target.id]: Number(((prev[target.id] || 0) + realDelta).toFixed(3)),
     }));
-    seek(Math.max(0, nextStart + 0.01));
+    handleSeek(Math.max(0, nextStart + 0.01));
     showToast('বিট মার্কারের সাথে মিলিয়ে নেওয়া হয়েছে');
   };
 
-  // Spacebar shortcut for Tap-to-Sync or Play/Pause
+  // Spacebar shortcut for Tap-to-Sync or Play/Pause (Video mode only)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!isUnlocked || settingsOpen) return;
+      if (!isUnlocked || settingsOpen || activeMode === 'card') return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.code === 'Space') {
@@ -607,7 +924,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isUnlocked, settingsOpen, isSyncMode, handleRecordTap, togglePlay]);
+  }, [isUnlocked, settingsOpen, activeMode, isSyncMode, handleRecordTap, togglePlay]);
 
   // Quick PNG card capture
   const handleQuickPng = async () => {
@@ -615,10 +932,11 @@ export default function App() {
       await exportSingleCardPng(
         {
           ...renderOptions,
+          isStaticCard: true,
           customVideoEl: customVideoRef.current,
         },
         currentTime,
-        'not-errors-card.png'
+        activeMode === 'card' ? 'not-errors-card.png' : 'not-errors-frame.png'
       );
       showToast('PNG কার্ড সেভ হয়েছে (1080×1920)');
     } catch {
@@ -626,20 +944,32 @@ export default function App() {
     }
   };
 
-  // Project JSON backup / restore
+  // Workspace JSON backup / restore (saves both Card & Video drafts)
   const handleExportProjectJson = () => {
-    const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
-    triggerBlobDownload(blob, 'not-errors-project.json');
-    showToast('প্রজেক্ট JSON ডাউনলোড হয়েছে');
+    const blob = new Blob([JSON.stringify(workspace, null, 2)], { type: 'application/json' });
+    triggerBlobDownload(blob, 'not-errors-workspace.json');
+    showToast('ওয়ার্কস্পেস JSON ডাউনলোড হয়েছে');
   };
 
   const handleImportProjectJson = async (file: File) => {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      if (typeof parsed.script === 'string') {
-        setProject({ ...DEFAULT_PROJECT, ...parsed });
-        showToast('প্রজেক্ট লোড হয়েছে');
+      if (parsed?.drafts?.video || parsed?.drafts?.card) {
+        const nextMode: WorkspaceMode = parsed.activeMode === 'card' ? 'card' : 'video';
+        const nextWs: WorkspaceState = {
+          activeMode: nextMode,
+          drafts: {
+            video: normalizeDraft(parsed.drafts.video, DEFAULT_VIDEO_DRAFT),
+            card: normalizeDraft(parsed.drafts.card, DEFAULT_CARD_DRAFT),
+          },
+        };
+        setWorkspace(nextWs);
+        seek(nextWs.drafts[nextMode].currentTime || 0);
+        showToast('ওয়ার্কস্পেস লোড হয়েছে');
+      } else if (typeof parsed?.script === 'string') {
+        setProject((prev) => normalizeDraft(parsed, prev));
+        showToast('ড্রাফট লোড হয়েছে');
       } else {
         showToast('সঠিক প্রজেক্ট JSON ফাইল নয়');
       }
@@ -716,146 +1046,120 @@ export default function App() {
       ? baseCues[project.tapTimestamps.length]?.plainText
       : undefined;
 
-  const scriptPanelNode = (
-    <ScriptSyncPanel
-      script={project.script}
-      onChangeScript={(script) => setProject((p) => ({ ...p, script }))}
-      cues={cues}
-      baseLineCount={baseCues.length}
-      activeCueIndex={activeCueIndex}
-      currentTime={currentTime}
-      totalDuration={totalDuration}
-      syncSource={syncSource}
-      importedFileName={project.importedFileName}
-      audioFileName={audioFileName}
-      audioDuration={audioDuration}
-      hasCustomAudio={Boolean(audioUrl)}
-      waveformPeaks={waveformPeaks}
-      waveformBeats={waveformBeats}
-      isAnalyzingWaveform={isAnalyzingWaveform}
-      wordsPerScreen={project.wordsPerScreen}
-      onChangeWordsPerScreen={handleChangeWordsPerScreen}
-      isSyncMode={isSyncMode}
-      tapCount={project.tapTimestamps.length}
-      tapNextLineText={nextSyncText}
-      isPlaying={isPlaying}
-      onUploadAudio={handleUploadAudio}
-      onRemoveAudio={handleRemoveAudio}
-      onImportTimestampsText={handleImportTimestampsText}
-      onClearImportedTimestamps={handleClearImportedTimestamps}
-      onStartTapSync={handleStartTapSync}
-      onRecordTap={handleRecordTap}
-      onStopTapSync={handleStopTapSync}
-      onAutoSplit={handleAutoSplit}
-      onClearSync={handleClearSync}
-      onNudgeCue={handleNudgeCue}
-      onSnapCueToTime={handleSnapCueToTime}
-      onSeekToCue={(t) => {
-        pause();
-        seek(t + 0.05);
-      }}
-      onSeek={seek}
-    />
-  );
+  const isScriptVisibleMobile = activeTab === 'script';
+  const isStyleVisibleMobile = activeTab === 'style';
+  const isExportVisibleMobile = activeTab === 'export';
 
-  const stylePanelNode = (
-    <StylePanel
-      themeId={project.themeId}
-      highlightStyle={project.highlightStyle}
-      bgId={project.bgId}
-      customMediaName={customMediaName}
-      fontScale={project.fontScale}
-      vignetteStrength={project.vignetteStrength}
-      motionIntensity={project.motionIntensity}
-      watermarkText={project.watermarkText}
-      kickerText={project.kickerText}
-      showProgressLine={project.showProgressLine}
-      kineticMode={project.kineticMode}
-      autoKeywords={project.autoKeywords}
-      onSelectTheme={handleSelectTheme}
-      onSelectHighlightStyle={(highlightStyle) =>
-        setProject((p) => ({ ...p, highlightStyle }))
-      }
-      onSelectBg={(bgId) => setProject((p) => ({ ...p, bgId }))}
-      onUploadCustomBg={handleUploadCustomBg}
-      onClearCustomBg={handleClearCustomBg}
-      onChangeFontScale={(fontScale) => setProject((p) => ({ ...p, fontScale }))}
-      onChangeVignette={(vignetteStrength) =>
-        setProject((p) => ({ ...p, vignetteStrength }))
-      }
-      onChangeMotionIntensity={(motionIntensity) =>
-        setProject((p) => ({ ...p, motionIntensity }))
-      }
-      onChangeWatermark={(watermarkText) =>
-        setProject((p) => ({ ...p, watermarkText }))
-      }
-      onChangeKicker={(kickerText) => setProject((p) => ({ ...p, kickerText }))}
-      onToggleProgressLine={(showProgressLine) =>
-        setProject((p) => ({ ...p, showProgressLine }))
-      }
-      onSelectKineticMode={(kineticMode) =>
-        setProject((p) => ({ ...p, kineticMode }))
-      }
-      onToggleAutoKeywords={(autoKeywords) =>
-        setProject((p) => ({ ...p, autoKeywords }))
-      }
-    />
-  );
-
-  const exportPanelNode = (
-    <ExportSheet
-      totalDuration={totalDuration}
-      currentTime={currentTime}
-      hasCustomAudio={Boolean(audioUrl)}
-      audioUrl={audioUrl}
-      renderOptions={{
-        ...renderOptions,
-        customVideoEl: customVideoRef.current,
-      }}
-      onBeforeExport={pause}
-    />
-  );
+  const isScriptVisibleDesktop = desktopPanel === 'script';
+  const isStyleVisibleDesktop = desktopPanel === 'style';
+  const isExportVisibleDesktop = desktopPanel === 'export';
 
   return (
     <div className="h-[100dvh] w-full bg-[#1b3128] flex justify-center overflow-hidden">
-      {/* Hidden media elements powering audio sync & custom video backgrounds */}
-      {audioUrl && (
+      {/* Hidden media elements powering active mode's audio sync & custom video backgrounds */}
+      {activeMedia.audioUrl && (
         <audio
           ref={audioRef}
-          src={audioUrl}
+          src={resolveAssetUrl(activeMedia.audioUrl)}
           preload="metadata"
           className="hidden"
           onLoadedMetadata={(e) => {
+            dismissStatusIssue('audio');
             const d = e.currentTarget.duration;
-            if (Number.isFinite(d) && d > 0) setAudioDuration(d);
+            if (Number.isFinite(d) && d > 0) {
+              updateMediaSlot(activeMode, (prev) => ({ ...prev, audioDuration: d }));
+            }
+          }}
+          onError={() => {
+            addStatusIssue({
+              id: 'audio',
+              message: 'ভয়েসওভার অডিও লোড করা যায়নি — অন্য অডিও ফাইল চেষ্টা করুন।',
+            });
           }}
         />
       )}
-      {customVideoUrl && (
+      {activeMedia.customVideoUrl && (
         <video
           ref={customVideoRef}
-          src={customVideoUrl}
+          src={resolveAssetUrl(activeMedia.customVideoUrl)}
           loop
           muted
           playsInline
           crossOrigin="anonymous"
           className="hidden"
+          onLoadedData={() => {
+            dismissStatusIssue('video');
+            redraw();
+          }}
+          onCanPlay={() => {
+            dismissStatusIssue('video');
+            redraw();
+          }}
+          onError={() => {
+            addStatusIssue({
+              id: 'video',
+              message: 'ব্যাকগ্রাউন্ড ভিডিও লোড করা যায়নি — অন্য ভিডিও ফাইল চেষ্টা করুন।',
+            });
+          }}
         />
       )}
 
-      {/* Responsive Studio Shell:
-          - Mobile (< 768px): full-height stacked 9:16 preview + bottom tabs
-          - Desktop/PC (>= 768px): centered max-w-[1280px] 2-column studio layout */}
+      {/* Responsive Studio Shell */}
       <div className="relative w-full max-w-[480px] md:max-w-[1280px] mx-auto h-[100dvh] bg-[#254336] lg:border-x border-[#365d4c] flex flex-col overflow-hidden">
-        {/* Compact Top Bar */}
-        <header className="h-12 md:h-13 px-4 md:px-6 flex items-center justify-between border-b border-[#365d4c] bg-[#254336] shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Compact Top Bar with Video / Card Mode Switcher & Draft Reset */}
+        <header className="h-12 md:h-13 px-3 md:px-6 flex items-center justify-between gap-2 border-b border-[#365d4c] bg-[#254336] shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span className="text-base md:text-lg font-bold tracking-tight text-[#D9D28B] whitespace-nowrap">
               Not Errors
             </span>
           </div>
 
+          {/* Non-unmounting Mode Switcher: Video <-> Card */}
+          <div
+            role="tablist"
+            aria-label="মোড পরিবর্তন"
+            className="flex items-center p-0.5 rounded-xl bg-[#1b3128] border border-[#365d4c] shrink-0"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'video'}
+              onClick={() => handleSwitchMode('video')}
+              className={`h-8 px-2.5 md:px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                activeMode === 'video'
+                  ? 'bg-[#D9D28B] text-[#254336] font-bold'
+                  : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8]'
+              }`}
+            >
+              <Film className="w-3.5 h-3.5" />
+              ভিডিও
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'card'}
+              onClick={() => handleSwitchMode('card')}
+              className={`h-8 px-2.5 md:px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                activeMode === 'card'
+                  ? 'bg-[#D9D28B] text-[#254336] font-bold'
+                  : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8]'
+              }`}
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              কার্ড
+            </button>
+          </div>
+
           <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={handleResetActiveDraft}
+              aria-label={activeMode === 'card' ? 'কার্ড ড্রাফট রিসেট করুন' : 'ভিডিও ড্রাফট রিসেট করুন'}
+              title={activeMode === 'card' ? 'কার্ড ড্রাফট রিসেট করুন' : 'ভিডিও ড্রাফট রিসেট করুন'}
+              className="w-9 h-9 rounded-lg text-[#F7F5E8]/80 hover:text-[#D9D28B] hover:bg-[#1b3128] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
@@ -879,9 +1183,38 @@ export default function App() {
           </div>
         </header>
 
+        {/* Visible Bangla Status Bar for Media / Font Load Failures */}
+        {statusIssues.length > 0 && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="shrink-0 px-3 md:px-6 py-2 bg-[#1b3128] border-b border-[#D9D28B]/45 flex flex-col gap-1.5"
+          >
+            {statusIssues.map((issue) => (
+              <div
+                key={issue.id}
+                className="flex items-center justify-between gap-2 text-xs text-[#F7F5E8]"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#D9D28B] shrink-0" />
+                  <span className="truncate">{issue.message}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => dismissStatusIssue(issue.id)}
+                  aria-label="বার্তা বন্ধ করুন"
+                  className="p-0.5 rounded text-[#D9D28B]/80 hover:text-[#D9D28B] hover:bg-[#254336] shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* Main Workspace Body */}
         <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-          {/* Left Side (Desktop) / Top Stage (Mobile): 9:16 Preview Canvas */}
+          {/* Left Side (Desktop) / Top Stage (Mobile): Continuously Mounted 9:16 Preview Canvas */}
           <div
             className={`flex flex-col min-h-0 md:flex-1 md:min-w-0 md:h-full md:border-r md:border-[#365d4c] md:bg-[#1b3128] ${
               activeTab === 'studio' ? 'flex-1' : 'shrink-0'
@@ -889,6 +1222,7 @@ export default function App() {
           >
             <PreviewStage
               canvasRef={canvasRef}
+              mode={activeMode}
               isPlaying={isPlaying}
               currentTime={currentTime}
               totalDuration={totalDuration}
@@ -896,8 +1230,8 @@ export default function App() {
               syncActive={isSyncMode}
               syncNextLineText={nextSyncText}
               onTogglePlay={togglePlay}
-              onSeek={seek}
-              onRestart={() => seek(0)}
+              onSeek={handleSeek}
+              onRestart={() => handleSeek(0)}
               onQuickPng={handleQuickPng}
               onStageTapSync={handleRecordTap}
             />
@@ -905,16 +1239,26 @@ export default function App() {
             {/* Quick action bar inside mobile Studio tab only */}
             {activeTab === 'studio' && (
               <div className="md:hidden px-4 pb-3 pt-1 flex items-center justify-between gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    selectTab('script');
-                    handleStartTapSync();
-                  }}
-                  className="flex-1 h-10 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] text-xs font-bold text-[#254336] transition-colors whitespace-nowrap"
-                >
-                  ট্যাপ করে সিঙ্ক করুন
-                </button>
+                {activeMode === 'card' ? (
+                  <button
+                    type="button"
+                    onClick={() => selectTab('script')}
+                    className="flex-1 h-10 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] text-xs font-bold text-[#254336] transition-colors whitespace-nowrap"
+                  >
+                    কার্ডের লেখা এডিট করুন
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectTab('script');
+                      handleStartTapSync();
+                    }}
+                    className="flex-1 h-10 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] text-xs font-bold text-[#254336] transition-colors whitespace-nowrap"
+                  >
+                    ট্যাপ করে সিঙ্ক করুন
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => selectTab('style')}
@@ -926,7 +1270,7 @@ export default function App() {
             )}
           </div>
 
-          {/* Right Side (Desktop) / Lower Drawer (Mobile): Editing Panels */}
+          {/* Right Side (Desktop) / Lower Drawer (Mobile): Continuously Mounted Editing Panels */}
           <div
             className={`min-h-0 flex-col md:flex md:w-[400px] lg:w-[500px] xl:w-[540px] md:shrink-0 md:h-full bg-[#254336] overflow-hidden ${
               activeTab === 'studio' ? 'hidden md:flex' : 'flex flex-1'
@@ -936,7 +1280,7 @@ export default function App() {
             <div className="hidden md:flex items-center gap-1 p-2 border-b border-[#365d4c] bg-[#1b3128]/60 shrink-0">
               {(
                 [
-                  { id: 'script', label: 'স্ক্রিপ্ট ও সিঙ্ক', Icon: FileText },
+                  { id: 'script', label: activeMode === 'card' ? 'কার্ডের লেখা' : 'স্ক্রিপ্ট ও সিঙ্ক', Icon: FileText },
                   { id: 'style', label: 'স্টাইল ও থিম', Icon: Palette },
                   { id: 'export', label: 'এক্সপোর্ট', Icon: Download },
                 ] as const
@@ -960,17 +1304,130 @@ export default function App() {
               })}
             </div>
 
-            {/* Mobile shows activeTab panel; Desktop shows desktopPanel */}
-            <div className="flex-1 min-h-0 flex flex-col md:hidden">
-              {activeTab === 'script' && scriptPanelNode}
-              {activeTab === 'style' && stylePanelNode}
-              {activeTab === 'export' && exportPanelNode}
+            {/* Single-mount panels hidden/shown via CSS so editor state never unmounts */}
+            <div
+              className={`min-h-0 flex-1 flex-col ${
+                isScriptVisibleMobile ? 'flex' : 'hidden'
+              } ${isScriptVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
+            >
+              <ScriptSyncPanel
+                script={project.script}
+                onChangeScript={(script) => setProject((p) => ({ ...p, script }))}
+                cues={cues}
+                baseLineCount={baseCues.length}
+                activeCueIndex={activeCueIndex}
+                currentTime={currentTime}
+                totalDuration={totalDuration}
+                syncSource={syncSource}
+                importedFileName={project.importedFileName}
+                audioFileName={activeMedia.audioFileName}
+                audioDuration={activeMedia.audioDuration}
+                hasCustomAudio={Boolean(activeMedia.audioUrl)}
+                waveformPeaks={activeMedia.waveformPeaks}
+                waveformBeats={activeMedia.waveformBeats}
+                isAnalyzingWaveform={isAnalyzingWaveform}
+                wordsPerScreen={project.wordsPerScreen}
+                onChangeWordsPerScreen={handleChangeWordsPerScreen}
+                isSyncMode={isSyncMode}
+                tapCount={project.tapTimestamps.length}
+                tapNextLineText={nextSyncText}
+                isPlaying={isPlaying}
+                onUploadAudio={handleUploadAudio}
+                onRemoveAudio={handleRemoveAudio}
+                onImportTimestampsText={handleImportTimestampsText}
+                onClearImportedTimestamps={handleClearImportedTimestamps}
+                onStartTapSync={handleStartTapSync}
+                onRecordTap={handleRecordTap}
+                onStopTapSync={handleStopTapSync}
+                onAutoSplit={handleAutoSplit}
+                onClearSync={handleClearSync}
+                onNudgeCue={handleNudgeCue}
+                onSnapCueToTime={handleSnapCueToTime}
+                onSeekToCue={(t) => {
+                  pause();
+                  handleSeek(t + 0.05);
+                }}
+                onSeek={handleSeek}
+              />
             </div>
 
-            <div className="hidden md:flex flex-1 min-h-0 flex-col">
-              {desktopPanel === 'script' && scriptPanelNode}
-              {desktopPanel === 'style' && stylePanelNode}
-              {desktopPanel === 'export' && exportPanelNode}
+            <div
+              className={`min-h-0 flex-1 flex-col ${
+                isStyleVisibleMobile ? 'flex' : 'hidden'
+              } ${isStyleVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
+            >
+              <StylePanel
+                themeId={project.themeId}
+                highlightStyle={project.highlightStyle}
+                bgId={project.bgId}
+                bgColor={project.bgColor}
+                textColor={project.textColor}
+                accentColor={project.accentColor}
+                fontFamily={project.fontFamily}
+                customMediaName={activeMedia.customMediaName}
+                fontScale={project.fontScale}
+                vignetteStrength={project.vignetteStrength}
+                motionIntensity={project.motionIntensity}
+                watermarkText={project.watermarkText}
+                kickerText={project.kickerText}
+                showProgressLine={project.showProgressLine}
+                kineticMode={project.kineticMode}
+                autoKeywords={project.autoKeywords}
+                onSelectTheme={handleSelectTheme}
+                onSelectHighlightStyle={(highlightStyle) =>
+                  setProject((p) => ({ ...p, highlightStyle }))
+                }
+                onSelectBg={(bgId) => setProject((p) => ({ ...p, bgId, bgColor: bgId === 'custom-color' ? p.bgColor || '#254336' : null }))}
+                onChangeBgColor={(bgColor) =>
+                  setProject((p) => ({
+                    ...p,
+                    bgColor,
+                    bgId: bgColor ? 'custom-color' : getThemeById(p.themeId).defaultBgId,
+                  }))
+                }
+                onChangeTextColor={(textColor) => setProject((p) => ({ ...p, textColor }))}
+                onChangeAccentColor={(accentColor) => setProject((p) => ({ ...p, accentColor }))}
+                onUploadCustomBg={handleUploadCustomBg}
+                onClearCustomBg={handleClearCustomBg}
+                onChangeFontScale={(fontScale) => setProject((p) => ({ ...p, fontScale }))}
+                onChangeVignette={(vignetteStrength) =>
+                  setProject((p) => ({ ...p, vignetteStrength }))
+                }
+                onChangeMotionIntensity={(motionIntensity) =>
+                  setProject((p) => ({ ...p, motionIntensity }))
+                }
+                onChangeWatermark={(watermarkText) =>
+                  setProject((p) => ({ ...p, watermarkText }))
+                }
+                onChangeKicker={(kickerText) => setProject((p) => ({ ...p, kickerText }))}
+                onToggleProgressLine={(showProgressLine) =>
+                  setProject((p) => ({ ...p, showProgressLine }))
+                }
+                onSelectKineticMode={(kineticMode) =>
+                  setProject((p) => ({ ...p, kineticMode }))
+                }
+                onToggleAutoKeywords={(autoKeywords) =>
+                  setProject((p) => ({ ...p, autoKeywords }))
+                }
+              />
+            </div>
+
+            <div
+              className={`min-h-0 flex-1 flex-col ${
+                isExportVisibleMobile ? 'flex' : 'hidden'
+              } ${isExportVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
+            >
+              <ExportSheet
+                totalDuration={totalDuration}
+                currentTime={currentTime}
+                hasCustomAudio={Boolean(activeMedia.audioUrl)}
+                audioUrl={activeMedia.audioUrl}
+                renderOptions={{
+                  ...renderOptions,
+                  customVideoEl: customVideoRef.current,
+                }}
+                onBeforeExport={pause}
+              />
             </div>
           </div>
         </div>
@@ -983,7 +1440,7 @@ export default function App() {
           {(
             [
               { id: 'studio', label: 'স্টুডিও', Icon: Clapperboard },
-              { id: 'script', label: 'স্ক্রিপ্ট', Icon: FileText },
+              { id: 'script', label: activeMode === 'card' ? 'লেখা' : 'স্ক্রিপ্ট', Icon: FileText },
               { id: 'style', label: 'স্টাইল', Icon: Palette },
               { id: 'export', label: 'এক্সপোর্ট', Icon: Download },
             ] as const
@@ -1025,12 +1482,7 @@ export default function App() {
           fontsReady={fontsReady}
           onExportProjectJson={handleExportProjectJson}
           onImportProjectJson={handleImportProjectJson}
-          onResetWorkspace={() => {
-            setProject(DEFAULT_PROJECT);
-            handleClearCustomBg();
-            handleRemoveAudio();
-            showToast('ওয়ার্কস্পেস রিসেট হয়েছে');
-          }}
+          onResetWorkspace={handleResetAllWorkspace}
         />
       </div>
     </div>

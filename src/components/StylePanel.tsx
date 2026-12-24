@@ -10,6 +10,10 @@ interface StylePanelProps {
   themeId: string;
   highlightStyle: string;
   bgId: string;
+  bgColor: string | null;
+  textColor: string | null;
+  accentColor: string | null;
+  fontFamily: string;
   customMediaName: string | null;
   fontScale: number;
   vignetteStrength: number;
@@ -22,6 +26,9 @@ interface StylePanelProps {
   onSelectTheme: (id: string) => void;
   onSelectHighlightStyle: (id: string) => void;
   onSelectBg: (id: string) => void;
+  onChangeBgColor: (color: string | null) => void;
+  onChangeTextColor: (color: string | null) => void;
+  onChangeAccentColor: (color: string | null) => void;
   onUploadCustomBg: (file: File) => void;
   onClearCustomBg: () => void;
   onChangeFontScale: (v: number) => void;
@@ -38,6 +45,10 @@ export function StylePanel({
   themeId,
   highlightStyle,
   bgId,
+  bgColor,
+  textColor,
+  accentColor,
+  fontFamily,
   customMediaName,
   fontScale,
   vignetteStrength,
@@ -50,6 +61,9 @@ export function StylePanel({
   onSelectTheme,
   onSelectHighlightStyle,
   onSelectBg,
+  onChangeBgColor,
+  onChangeTextColor,
+  onChangeAccentColor,
   onUploadCustomBg,
   onClearCustomBg,
   onChangeFontScale,
@@ -264,6 +278,84 @@ export function StylePanel({
               </button>
             );
           })}
+        </div>
+      </section>
+
+      {/* Colors & Font (saved independently per Card / Video draft) */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-[#F7F5E8]">রঙ ও ফন্ট</h3>
+          {(bgColor || textColor || accentColor) && (
+            <button
+              type="button"
+              onClick={() => {
+                onChangeBgColor(null);
+                onChangeTextColor(null);
+                onChangeAccentColor(null);
+              }}
+              className="text-xs font-medium text-[#D9D28B] hover:underline whitespace-nowrap"
+            >
+              থিমের ডিফল্ট রঙ
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {/* Background Color */}
+          <label className="p-2 rounded-xl bg-[#1b3128] border border-[#365d4c] flex flex-col gap-1.5 cursor-pointer hover:border-[#D9D28B]/50 transition-colors">
+            <span className="text-[11px] text-[#F7F5E8]/75 whitespace-nowrap">ব্যাকগ্রাউন্ড</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={bgColor || '#254336'}
+                onChange={(e) => onChangeBgColor(e.target.value)}
+                aria-label="ব্যাকগ্রাউন্ড রঙ"
+                className="w-6 h-6 rounded border-0 bg-transparent p-0 cursor-pointer shrink-0"
+              />
+              <span className="text-[11px] font-mono-time text-[#D9D28B] truncate">
+                {bgColor || '#254336'}
+              </span>
+            </div>
+          </label>
+
+          {/* Text Color */}
+          <label className="p-2 rounded-xl bg-[#1b3128] border border-[#365d4c] flex flex-col gap-1.5 cursor-pointer hover:border-[#D9D28B]/50 transition-colors">
+            <span className="text-[11px] text-[#F7F5E8]/75 whitespace-nowrap">টেক্সট রঙ</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={textColor || '#F7F5E8'}
+                onChange={(e) => onChangeTextColor(e.target.value)}
+                aria-label="টেক্সট রঙ"
+                className="w-6 h-6 rounded border-0 bg-transparent p-0 cursor-pointer shrink-0"
+              />
+              <span className="text-[11px] font-mono-time text-[#D9D28B] truncate">
+                {textColor || '#F7F5E8'}
+              </span>
+            </div>
+          </label>
+
+          {/* Highlight / Accent Color */}
+          <label className="p-2 rounded-xl bg-[#1b3128] border border-[#365d4c] flex flex-col gap-1.5 cursor-pointer hover:border-[#D9D28B]/50 transition-colors">
+            <span className="text-[11px] text-[#F7F5E8]/75 whitespace-nowrap">হাইলাইট রঙ</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={accentColor || '#D9D28B'}
+                onChange={(e) => onChangeAccentColor(e.target.value)}
+                aria-label="হাইলাইট রঙ"
+                className="w-6 h-6 rounded border-0 bg-transparent p-0 cursor-pointer shrink-0"
+              />
+              <span className="text-[11px] font-mono-time text-[#D9D28B] truncate">
+                {accentColor || '#D9D28B'}
+              </span>
+            </div>
+          </label>
+        </div>
+
+        <div className="flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-[#1b3128] border border-[#365d4c]">
+          <span className="text-[#F7F5E8]/75">সক্রিয় বাংলা ফন্ট</span>
+          <span className="font-semibold text-[#D9D28B]">{fontFamily || 'Anek Bangla'}</span>
         </div>
       </section>
 

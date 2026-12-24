@@ -5,7 +5,12 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CANVAS_HEIGHT, CANVAS_WIDTH, renderFrame } from '../engine/canvasDrawer.js';
+import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  renderFrame,
+  subscribeCanvasAssets,
+} from '../engine/canvasDrawer.js';
 
 /**
  * @param {{
@@ -15,6 +20,8 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH, renderFrame } from '../engine/canvasDrawer
  *   totalDuration: number,
  *   renderOptions: Record<string, any>,
  *   customVideoRef: import('react').RefObject<HTMLVideoElement | null>,
+ *   onMediaError?: (issue: { id: string, message: string }) => void,
+ *   onMediaLoaded?: (id: string) => void,
  * }} params
  */
 export function useAnimation({
@@ -24,37 +31,72 @@ export function useAnimation({
   totalDuration,
   renderOptions,
   customVideoRef,
+  onMediaError,
+  onMediaLoaded,
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0.6); // Start at a crisp mid-reveal frame
   const [fontsReady, setFontsReady] = useState(false);
+  const [assetTick, setAssetTick] = useState(0);
 
   const timeRef = useRef(currentTime);
   const playingRef = useRef(false);
   const optionsRef = useRef(renderOptions);
   const durationRef = useRef(totalDuration);
+  const onMediaErrorRef = useRef(onMediaError);
+  const onMediaLoadedRef = useRef(onMediaLoaded);
   const lastFrameWallRef = useRef(0);
   const lastUiSyncRef = useRef(0);
 
   optionsRef.current = renderOptions;
   durationRef.current = Math.max(1, totalDuration || 1);
+  onMediaErrorRef.current = onMediaError;
+  onMediaLoadedRef.current = onMediaLoaded;
 
   // Wait for Anek Bangla so Bengali conjuncts render crisply on first paint
   useEffect(() => {
     let active = true;
     async function loadFonts() {
-      if (document.fonts) {
-        try {
-          await Promise.allSettled([
-            document.fonts.load('600 64px "Anek Bangla"'),
-            document.fonts.load('700 64px "Anek Bangla"'),
-            document.fonts.load('800 64px "Anek Bangla"'),
-          ]);
-          await document.fonts.ready;
-        } catch {
-          // fallback font renders if offline
+      if (!document.fonts) {
+        onMediaErrorRef.current?.({
+          id: 'font-anek-bangla',
+          message: 'ব্রাউজারে ফন্ট API পাওয়া যায়নি — ডিফল্ট বাংলা ফন্ট ব্যবহৃত হচ্ছে।',
+        });
+        if (active) setFontsReady(true);
+        return;
+      }
+
+      try {
+        const results = await Promise.allSettled([
+          document.fonts.load('600 64px "Anek Bangla"'),
+          document.fonts.load('700 64px "Anek Bangla"'),
+          document.fonts.load('800 64px "Anek Bangla"'),
+        ]);
+        await document.fonts.ready;
+        if (!active) return;
+
+        const hasRejected = results.some((r) => r.status === 'rejected');
+        const hasLoadedFace = results.some(
+          (r) => r.status === 'fulfilled' && Array.isArray(r.value) && r.value.length > 0
+        );
+
+        if (hasRejected || !hasLoadedFace) {
+          onMediaErrorRef.current?.({
+            id: 'font-anek-bangla',
+            message: 'Anek Bangla ফন্ট লোড হয়নি — ডিফল্ট বাংলা ফন্ট দেখানো হচ্ছে।',
+          });
+        } else {
+          onMediaLoadedRef.current?.('font-anek-bangla');
+        }
+      } catch {
+        if (active) {
+          onMediaErrorRef.current?.({
+            id: 'font-anek-bangla',
+            message: 'Anek Bangla ফন্ট লোড হয়নি — ডিফল্ট বাংলা ফন্ট দেখানো হচ্ছে।',
+          });
         }
       }
+
       if (active) setFontsReady(true);
     }
     loadFonts();
@@ -83,10 +125,26 @@ export function useAnimation({
     [canvasRef, customVideoRef]
   );
 
-  // Keep canvas painted when paused and any option changes (theme, text, background, fonts)
+  // Redraw paused preview immediately when any canvas image finishes loading, and report load failures
+  useEffect(() => {
+    return subscribeCanvasAssets(({ type, src }) => {
+      const issueId = `img:${src}`;
+      if (type === 'loaded') {
+        onMediaLoadedRef.current?.(issueId);
+        setAssetTick((n) => n + 1);
+      } else if (type === 'error') {
+        onMediaErrorRef.current?.({
+          id: issueId,
+          message: 'ব্যাকগ্রাউন্ড ছবি লোড করা যায়নি — বিকল্প ব্যাকগ্রাউন্ড দেখানো হচ্ছে।',
+        });
+      }
+    });
+  }, []);
+
+  // Keep canvas painted whenever cues, sync timestamps, currentTime, mode, colors, background, fonts, or assets change
   useEffect(() => {
     drawAt(timeRef.current);
-  }, [renderOptions, totalDuration, fontsReady, drawAt]);
+  }, [renderOptions, totalDuration, fontsReady, currentTime, assetTick, drawAt]);
 
   // Main requestAnimationFrame loop
   useEffect(() => {

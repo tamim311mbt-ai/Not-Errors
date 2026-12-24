@@ -3,6 +3,8 @@
  * Runs 100% locally in the browser — zero backend, zero speech-to-text.
  */
 
+import { resolveAssetUrl } from './assetUrl.js';
+
 /**
  * Decode an uploaded audio URL into normalized waveform amplitude bars
  * and rhythmic energy-onset beat marker timestamps (in seconds).
@@ -16,7 +18,8 @@ export async function analyzeAudioWaveform(audioUrl, options = {}) {
   const maxBeats = options.maxBeats ?? 72;
   const minBeatGap = options.minBeatGap ?? 0.42;
 
-  if (!audioUrl || typeof window === 'undefined') {
+  const resolvedUrl = resolveAssetUrl(audioUrl);
+  if (!resolvedUrl || typeof window === 'undefined') {
     return { peaks: [], beats: [], duration: 0 };
   }
 
@@ -25,7 +28,10 @@ export async function analyzeAudioWaveform(audioUrl, options = {}) {
     return { peaks: [], beats: [], duration: 0 };
   }
 
-  const response = await fetch(audioUrl);
+  const response = await fetch(resolvedUrl);
+  if (!response.ok) {
+    throw new Error('অডিও ফাইল লোড করা যায়নি।');
+  }
   const rawBytes = await response.arrayBuffer();
   const ctx = new AudioCtx();
 
