@@ -1189,7 +1189,7 @@ export default function App() {
   const isExportVisibleDesktop = desktopPanel === 'export';
 
   return (
-    <div className="h-[100dvh] w-full bg-[#1b3128] flex justify-center overflow-hidden">
+    <div className="h-[100dvh] w-full bg-[#FAF9F4] text-[#162920] flex justify-center overflow-hidden">
       {/* Hidden media elements powering active mode's audio sync & custom video backgrounds */}
       {activeMedia.audioUrl && (
         <audio
@@ -1239,18 +1239,18 @@ export default function App() {
       )}
 
       {/* Responsive Studio Shell */}
-      <div className="relative w-full max-w-[480px] md:max-w-[1280px] mx-auto h-[100dvh] bg-[#254336] lg:border-x border-[#365d4c] flex flex-col overflow-hidden">
+      <div className="relative w-full max-w-[480px] md:max-w-[1280px] mx-auto h-[100dvh] bg-[#FFFFFF] lg:border-x border-[#254336]/12 flex flex-col overflow-hidden shadow-[0_0_50px_-20px_rgba(37,67,54,0.12)]">
         {/* Compact Top Bar with Video / Card Mode Switcher & Draft Reset */}
-        <header className="h-12 md:h-13 px-3 md:px-6 flex items-center justify-between gap-2 border-b border-[#365d4c] bg-[#254336] shrink-0">
+        <header className="h-12 md:h-13 px-3 md:px-6 flex items-center justify-between gap-2 border-b border-[#254336]/10 bg-[#FFFFFF] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BrandLogo variant="dark-bg" className="h-7 md:h-8 w-auto shrink-0" />
+            <BrandLogo variant="light-bg" className="h-7 md:h-8 w-auto shrink-0" />
           </div>
 
           {/* Non-unmounting Mode Switcher: Video <-> Card */}
           <div
             role="tablist"
             aria-label="মোড পরিবর্তন"
-            className="flex items-center p-0.5 rounded-xl bg-[#1b3128] border border-[#365d4c] shrink-0"
+            className="flex items-center p-0.5 rounded-xl bg-[#FAF9F4] border border-[#254336]/12 shrink-0"
           >
             <button
               type="button"
@@ -1259,11 +1259,11 @@ export default function App() {
               onClick={() => handleSwitchMode('video')}
               className={`h-8 px-2.5 md:px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                 activeMode === 'video'
-                  ? 'bg-[#D9D28B] text-[#254336] font-bold'
-                  : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8]'
+                  ? 'bg-[#254336] text-[#F7F5E8] font-bold shadow-2xs'
+                  : 'text-[#162920]/70 hover:text-[#254336] hover:bg-[#D9D28B]/18'
               }`}
             >
-              <Film className="w-3.5 h-3.5" />
+              <Film className={`w-3.5 h-3.5 ${activeMode === 'video' ? 'text-[#D9D28B]' : ''}`} />
               ভিডিও
             </button>
             <button
@@ -1273,11 +1273,11 @@ export default function App() {
               onClick={() => handleSwitchMode('card')}
               className={`h-8 px-2.5 md:px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                 activeMode === 'card'
-                  ? 'bg-[#D9D28B] text-[#254336] font-bold'
-                  : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8]'
+                  ? 'bg-[#254336] text-[#F7F5E8] font-bold shadow-2xs'
+                  : 'text-[#162920]/70 hover:text-[#254336] hover:bg-[#D9D28B]/18'
               }`}
             >
-              <ImageIcon className="w-3.5 h-3.5" />
+              <ImageIcon className={`w-3.5 h-3.5 ${activeMode === 'card' ? 'text-[#D9D28B]' : ''}`} />
               কার্ড
             </button>
           </div>
@@ -1288,7 +1288,7 @@ export default function App() {
               onClick={handleResetActiveDraft}
               aria-label={activeMode === 'card' ? 'কার্ড ড্রাফট রিসেট করুন' : 'ভিডিও ড্রাফট রিসেট করুন'}
               title={activeMode === 'card' ? 'কার্ড ড্রাফট রিসেট করুন' : 'ভিডিও ড্রাফট রিসেট করুন'}
-              className="w-9 h-9 rounded-lg text-[#F7F5E8]/80 hover:text-[#D9D28B] hover:bg-[#1b3128] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-colors"
+              className="w-9 h-9 rounded-lg text-[#254336]/75 hover:text-[#254336] hover:bg-[#D9D28B]/22 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#254336] transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -1297,7 +1297,7 @@ export default function App() {
               onClick={() => setSettingsOpen(true)}
               aria-label="স্টুডিও সেটিংস"
               title="সেটিংস"
-              className="w-9 h-9 rounded-lg text-[#F7F5E8]/80 hover:text-[#D9D28B] hover:bg-[#1b3128] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-colors"
+              className="w-9 h-9 rounded-lg text-[#254336]/75 hover:text-[#254336] hover:bg-[#D9D28B]/22 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#254336] transition-colors"
             >
               <SlidersHorizontal className="w-4 h-4" />
             </button>
@@ -1307,7 +1307,7 @@ export default function App() {
                 onClick={handleLockNow}
                 aria-label="স্টুডিও লক করুন"
                 title="লক করুন"
-                className="w-9 h-9 rounded-lg text-[#F7F5E8]/80 hover:text-[#D9D28B] hover:bg-[#1b3128] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-colors"
+                className="w-9 h-9 rounded-lg text-[#254336]/75 hover:text-[#254336] hover:bg-[#D9D28B]/22 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#254336] transition-colors"
               >
                 <Lock className="w-4 h-4" />
               </button>
@@ -1320,22 +1320,22 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className="shrink-0 px-3 md:px-6 py-2 bg-[#1b3128] border-b border-[#D9D28B]/45 flex flex-col gap-1.5"
+            className="shrink-0 px-3 md:px-6 py-2 bg-[#D9D28B]/22 border-b border-[#D9D28B]/60 flex flex-col gap-1.5"
           >
             {statusIssues.map((issue) => (
               <div
                 key={issue.id}
-                className="flex items-center justify-between gap-2 text-xs text-[#F7F5E8]"
+                className="flex items-center justify-between gap-2 text-xs text-[#162920] font-medium"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <AlertTriangle className="w-3.5 h-3.5 text-[#D9D28B] shrink-0" />
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#254336] shrink-0" />
                   <span className="truncate">{issue.message}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => dismissStatusIssue(issue.id)}
                   aria-label="বার্তা বন্ধ করুন"
-                  className="p-0.5 rounded text-[#D9D28B]/80 hover:text-[#D9D28B] hover:bg-[#254336] shrink-0"
+                  className="p-0.5 rounded text-[#254336]/75 hover:text-[#254336] hover:bg-[#FFFFFF]/70 shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -1346,10 +1346,10 @@ export default function App() {
 
         {/* Main Workspace Body */}
         <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-          {/* Left Side (Desktop) / Top Stage (Mobile): Continuously Mounted 9:16 Preview Canvas */}
+          {/* Left Side (Desktop) / Top Stage (Mobile): Continuously Mounted Preview Canvas */}
           <div
-            className={`flex flex-col min-h-0 md:flex-1 md:min-w-0 md:h-full md:border-r md:border-[#365d4c] md:bg-[#1b3128] ${
-              activeTab === 'studio' ? 'flex-1' : 'shrink-0'
+            className={`flex flex-col min-h-0 md:flex-1 md:min-w-0 md:h-full md:border-r md:border-[#254336]/10 md:bg-[#FAF9F4] ${
+              activeTab === 'studio' ? 'flex-1 bg-[#FAF9F4]' : 'shrink-0 bg-[#FAF9F4]'
             }`}
           >
             <PreviewStage
@@ -1375,7 +1375,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => selectTab('script')}
-                    className="flex-1 h-10 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] text-xs font-bold text-[#254336] transition-colors whitespace-nowrap"
+                    className="flex-1 h-10 rounded-xl bg-[#254336] hover:bg-[#1b3128] text-xs font-bold text-[#F7F5E8] transition-colors whitespace-nowrap shadow-xs"
                   >
                     কার্ডের লেখা এডিট করুন
                   </button>
@@ -1386,7 +1386,7 @@ export default function App() {
                       selectTab('script');
                       handleStartTapSync();
                     }}
-                    className="flex-1 h-10 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] text-xs font-bold text-[#254336] transition-colors whitespace-nowrap"
+                    className="flex-1 h-10 rounded-xl bg-[#254336] hover:bg-[#1b3128] text-xs font-bold text-[#F7F5E8] transition-colors whitespace-nowrap shadow-xs"
                   >
                     ট্যাপ করে সিঙ্ক করুন
                   </button>
@@ -1394,7 +1394,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => selectTab('style')}
-                  className="flex-1 h-10 rounded-xl bg-[#1b3128] hover:bg-[#162921] border border-[#365d4c] text-xs font-medium text-[#F7F5E8] transition-colors whitespace-nowrap truncate px-2"
+                  className="flex-1 h-10 rounded-xl bg-[#FFFFFF] hover:bg-[#D9D28B]/18 border border-[#254336]/15 text-xs font-semibold text-[#254336] transition-colors whitespace-nowrap truncate px-2 shadow-2xs"
                 >
                   {getThemeById(project.themeId).name}
                 </button>
@@ -1404,12 +1404,12 @@ export default function App() {
 
           {/* Right Side (Desktop) / Lower Drawer (Mobile): Continuously Mounted Editing Panels */}
           <div
-            className={`min-h-0 flex-col md:flex md:w-[400px] lg:w-[500px] xl:w-[540px] md:shrink-0 md:h-full bg-[#254336] overflow-hidden ${
+            className={`min-h-0 flex-col md:flex md:w-[400px] lg:w-[500px] xl:w-[540px] md:shrink-0 md:h-full bg-[#FFFFFF] overflow-hidden ${
               activeTab === 'studio' ? 'hidden md:flex' : 'flex flex-1'
             }`}
           >
             {/* Desktop Segmented Panel Switcher */}
-            <div className="hidden md:flex items-center gap-1 p-2 border-b border-[#365d4c] bg-[#1b3128]/60 shrink-0">
+            <div className="hidden md:flex items-center gap-1 p-2 border-b border-[#254336]/10 bg-[#FAF9F4]/80 shrink-0">
               {(
                 [
                   { id: 'script', label: activeMode === 'card' ? 'কার্ডের লেখা' : 'স্ক্রিপ্ট ও সিঙ্ক', Icon: FileText },
@@ -1425,11 +1425,11 @@ export default function App() {
                     onClick={() => selectTab(id)}
                     className={`flex-1 h-10 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-[#D9D28B] text-[#254336] font-bold'
-                        : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8] hover:bg-[#254336]'
+                        ? 'bg-[#254336] text-[#F7F5E8] font-bold shadow-xs'
+                        : 'text-[#162920]/70 hover:text-[#254336] hover:bg-[#D9D28B]/20'
                     }`}
                   >
-                    <Icon className="w-4 h-4" strokeWidth={active ? 2.2 : 1.7} />
+                    <Icon className={`w-4 h-4 ${active ? 'text-[#D9D28B]' : ''}`} strokeWidth={active ? 2.2 : 1.7} />
                     {label}
                   </button>
                 );
@@ -1612,7 +1612,7 @@ export default function App() {
         {/* Fixed Bottom Thumb Navigation Bar (Mobile Only) */}
         <nav
           aria-label="স্টুডিও নেভিগেশন"
-          className="md:hidden grid grid-cols-4 items-center border-t border-[#365d4c] bg-[#1b3128]/95 backdrop-blur-md shrink-0 pb-safe"
+          className="md:hidden grid grid-cols-4 items-center border-t border-[#254336]/12 bg-[#FFFFFF]/95 backdrop-blur-md shrink-0 pb-safe"
         >
           {(
             [
@@ -1629,11 +1629,17 @@ export default function App() {
                 type="button"
                 onClick={() => selectTab(id)}
                 className={`h-14 flex flex-col items-center justify-center gap-1 transition-colors ${
-                  active ? 'text-[#D9D28B]' : 'text-[#F7F5E8]/60 hover:text-[#F7F5E8]'
+                  active ? 'text-[#254336] font-bold' : 'text-[#162920]/50 hover:text-[#254336]'
                 }`}
               >
-                <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.2 : 1.7} />
-                <span className="text-[11px] font-medium leading-none whitespace-nowrap">
+                <span
+                  className={`px-3 py-1 rounded-full flex items-center justify-center transition-colors ${
+                    active ? 'bg-[#D9D28B]/32' : ''
+                  }`}
+                >
+                  <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.2 : 1.7} />
+                </span>
+                <span className="text-[11px] leading-none whitespace-nowrap">
                   {label}
                 </span>
               </button>
@@ -1643,7 +1649,7 @@ export default function App() {
 
         {/* Quiet transient toast */}
         {toast && (
-          <div className="absolute bottom-18 md:bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-[#D9D28B] border border-[#254336]/30 text-xs font-bold text-[#254336] shadow-xl pointer-events-none whitespace-nowrap z-40">
+          <div className="absolute bottom-18 md:bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-[#254336] border border-[#D9D28B]/45 text-xs font-semibold text-[#F7F5E8] shadow-xl pointer-events-none whitespace-nowrap z-40">
             {toast}
           </div>
         )}

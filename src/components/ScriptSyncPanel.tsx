@@ -178,10 +178,10 @@ export function ScriptSyncPanel({
       {/* Primary Sync Source: SRT / JSON / TXT Import */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#F7F5E8]">
+          <h3 className="text-sm font-semibold text-[#254336]">
             SRT / TXT / JSON লোড করুন
           </h3>
-          <span className="text-xs text-[#D9D28B] font-medium whitespace-nowrap">
+          <span className="text-xs text-[#254336]/80 font-medium whitespace-nowrap">
             {sourceLabel}
           </span>
         </div>
@@ -199,10 +199,10 @@ export function ScriptSyncPanel({
         />
 
         {(syncSource === 'srt' || syncSource === 'json') ? (
-          <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#D9D28B]/14 border border-[#D9D28B]/40">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#D9D28B]/20 border border-[#D9D28B]/60">
             <div className="flex items-center gap-2 min-w-0">
-              <FileCode2 className="w-4 h-4 text-[#D9D28B] shrink-0" />
-              <span className="text-xs text-[#F7F5E8] truncate">
+              <FileCode2 className="w-4 h-4 text-[#254336] shrink-0" />
+              <span className="text-xs text-[#162920] font-medium truncate">
                 {importedFileName || `${syncSource.toUpperCase()} টাইমস্ট্যাম্প চালু আছে`}
               </span>
             </div>
@@ -210,7 +210,7 @@ export function ScriptSyncPanel({
               <button
                 type="button"
                 onClick={() => subsInputRef.current?.click()}
-                className="px-2.5 h-8 rounded-lg text-xs font-medium text-[#D9D28B] hover:bg-[#1b3128]/50 transition-colors whitespace-nowrap"
+                className="px-2.5 h-8 rounded-lg text-xs font-semibold text-[#254336] hover:bg-[#FFFFFF]/70 transition-colors whitespace-nowrap"
               >
                 বদলান
               </button>
@@ -219,7 +219,7 @@ export function ScriptSyncPanel({
                 onClick={onClearImportedTimestamps}
                 aria-label="ইমপোর্ট করা টাইমস্ট্যাম্প মুছুন"
                 title="মুছুন"
-                className="w-8 h-8 rounded-lg text-[#D9D28B]/80 hover:text-red-300 hover:bg-[#1b3128]/50 flex items-center justify-center transition-colors"
+                className="w-8 h-8 rounded-lg text-[#254336]/70 hover:text-red-600 hover:bg-[#FFFFFF]/70 flex items-center justify-center transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -230,9 +230,9 @@ export function ScriptSyncPanel({
             <button
               type="button"
               onClick={() => subsInputRef.current?.click()}
-              className="h-11 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] text-[#254336] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              className="h-11 rounded-xl bg-[#254336] hover:bg-[#1b3128] text-[#F7F5E8] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shadow-xs"
             >
-              <Upload className="w-3.5 h-3.5" />
+              <Upload className="w-3.5 h-3.5 text-[#D9D28B]" />
               SRT/TXT লোড করুন
             </button>
             <button
@@ -241,25 +241,25 @@ export function ScriptSyncPanel({
                 setImportError('');
                 setPasteOpen((v) => !v);
               }}
-              className="h-11 rounded-xl bg-[#1b3128] hover:bg-[#162921] border border-[#365d4c] text-[#F7F5E8] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              className="h-11 rounded-xl bg-[#FAF9F4] hover:bg-[#D9D28B]/20 border border-[#254336]/15 text-[#162920] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <FileCode2 className="w-3.5 h-3.5 text-[#D9D28B]" />
+              <FileCode2 className="w-3.5 h-3.5 text-[#254336]" />
               পেস্ট করুন
             </button>
           </div>
         )}
 
         {pasteOpen && (
-          <div className="space-y-2 p-3 rounded-xl bg-[#1b3128] border border-[#365d4c]">
+          <div className="space-y-2 p-3 rounded-xl bg-[#FAF9F4] border border-[#254336]/15">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-[#F7F5E8]/75">
-                JSON <code className="text-[#D9D28B]">{'[{ id, start, end, text }]'}</code> অথবা SRT পেস্ট করুন
+              <span className="text-[11px] text-[#162920]/75">
+                JSON <code className="text-[#254336] font-semibold">{'[{ id, start, end, text }]'}</code> অথবা SRT পেস্ট করুন
               </span>
               <button
                 type="button"
                 onClick={() => setPasteOpen(false)}
                 aria-label="বন্ধ করুন"
-                className="text-[#F7F5E8]/60 hover:text-[#F7F5E8]"
+                className="text-[#162920]/55 hover:text-[#254336]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -269,12 +269,12 @@ export function ScriptSyncPanel({
               onChange={(e) => setPasteValue(e.target.value)}
               rows={5}
               placeholder={`[\n  { "id": 1, "start": 0.5, "end": 2.8, "text": "প্রথম লাইন *হাইলাইট*" }\n]`}
-              className="w-full rounded-lg bg-[#162921] border border-[#365d4c] p-2.5 text-xs font-mono-time text-[#F7F5E8] placeholder:text-[#F7F5E8]/40 focus:outline-none focus:border-[#D9D28B]"
+              className="w-full rounded-lg bg-[#FFFFFF] border border-[#254336]/15 p-2.5 text-xs font-mono-time text-[#162920] placeholder:text-[#162920]/40 focus:outline-none focus:border-[#254336]"
             />
             <button
               type="button"
               onClick={handleApplyPaste}
-              className="w-full h-9 rounded-lg bg-[#D9D28B] hover:bg-[#e5dfa0] text-[#254336] text-xs font-bold transition-colors"
+              className="w-full h-9 rounded-lg bg-[#254336] hover:bg-[#1b3128] text-[#F7F5E8] text-xs font-bold transition-colors"
             >
               টাইমস্ট্যাম্প যুক্ত করুন
             </button>
@@ -282,16 +282,16 @@ export function ScriptSyncPanel({
         )}
 
         {importError && (
-          <p className="text-xs text-red-300 leading-snug">{importError}</p>
+          <p className="text-xs text-red-600 leading-snug">{importError}</p>
         )}
       </section>
 
       {/* Audio Upload Row */}
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[#F7F5E8]">ভয়েসওভার অডিও</h3>
+          <h3 className="text-sm font-semibold text-[#254336]">ভয়েসওভার অডিও</h3>
           {hasCustomAudio && (
-            <span className="text-xs text-[#D9D28B] font-mono-time">
+            <span className="text-xs text-[#254336] font-semibold font-mono-time">
               {formatTimecode(audioDuration, true)}
             </span>
           )}
@@ -310,16 +310,16 @@ export function ScriptSyncPanel({
         />
 
         {hasCustomAudio ? (
-          <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#1b3128] border border-[#365d4c]">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#FAF9F4] border border-[#254336]/15">
             <div className="flex items-center gap-2.5 min-w-0">
-              <FileAudio className="w-4 h-4 text-[#D9D28B] shrink-0" />
-              <span className="text-xs text-[#F7F5E8] truncate">{audioFileName || 'অডিও লোড হয়েছে'}</span>
+              <FileAudio className="w-4 h-4 text-[#254336] shrink-0" />
+              <span className="text-xs text-[#162920] font-medium truncate">{audioFileName || 'অডিও লোড হয়েছে'}</span>
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => audioInputRef.current?.click()}
-                className="px-2.5 h-8 rounded-lg text-xs font-medium text-[#D9D28B] hover:bg-[#254336] transition-colors whitespace-nowrap"
+                className="px-2.5 h-8 rounded-lg text-xs font-semibold text-[#254336] hover:bg-[#D9D28B]/25 transition-colors whitespace-nowrap"
               >
                 বদলান
               </button>
@@ -328,7 +328,7 @@ export function ScriptSyncPanel({
                 onClick={onRemoveAudio}
                 aria-label="অডিও মুছুন"
                 title="অডিও মুছুন"
-                className="w-8 h-8 rounded-lg text-[#F7F5E8]/60 hover:text-red-300 hover:bg-[#254336] flex items-center justify-center transition-colors"
+                className="w-8 h-8 rounded-lg text-[#162920]/55 hover:text-red-600 hover:bg-[#D9D28B]/20 flex items-center justify-center transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -338,9 +338,9 @@ export function ScriptSyncPanel({
           <button
             type="button"
             onClick={() => audioInputRef.current?.click()}
-            className="w-full h-11 rounded-xl bg-[#1b3128] hover:bg-[#162921] border border-dashed border-[#D9D28B]/40 text-xs font-medium text-[#F7F5E8]/85 flex items-center justify-center gap-2 transition-colors"
+            className="w-full h-11 rounded-xl bg-[#FAF9F4] hover:bg-[#D9D28B]/18 border border-dashed border-[#254336]/30 text-xs font-semibold text-[#254336] flex items-center justify-center gap-2 transition-colors"
           >
-            <FileAudio className="w-4 h-4 text-[#D9D28B]" />
+            <FileAudio className="w-4 h-4 text-[#254336]" />
             ভয়েসওভার আপলোড করুন (.mp3 / .wav)
           </button>
         )}
@@ -349,14 +349,14 @@ export function ScriptSyncPanel({
       {/* Words Per Screen Control */}
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#F7F5E8]">স্ক্রিনে শব্দ সংখ্যা</h3>
-          <span className="text-xs text-[#D9D28B] font-medium whitespace-nowrap">
+          <h3 className="text-sm font-semibold text-[#254336]">স্ক্রিনে শব্দ সংখ্যা</h3>
+          <span className="text-xs text-[#254336]/80 font-medium whitespace-nowrap">
             {wordsPerScreen === 0
               ? `পুরো লাইন · ${baseLineCount} টি`
               : `প্রতি অংশে ${wordsPerScreen} শব্দ · ${cues.length} অংশ`}
           </span>
         </div>
-        <div className="grid grid-cols-5 gap-1.5 p-1 rounded-xl bg-[#1b3128] border border-[#365d4c]">
+        <div className="grid grid-cols-5 gap-1.5 p-1 rounded-xl bg-[#FAF9F4] border border-[#254336]/12">
           {[
             { value: 1, label: '১' },
             { value: 2, label: '২' },
@@ -372,8 +372,8 @@ export function ScriptSyncPanel({
                 onClick={() => onChangeWordsPerScreen(opt.value)}
                 className={`h-9 rounded-lg text-xs transition-colors whitespace-nowrap px-1 ${
                   active
-                    ? 'bg-[#D9D28B] text-[#254336] font-bold'
-                    : 'text-[#F7F5E8]/80 hover:text-[#F7F5E8] font-medium'
+                    ? 'bg-[#254336] text-[#F7F5E8] font-bold shadow-2xs'
+                    : 'text-[#162920]/75 hover:text-[#254336] hover:bg-[#D9D28B]/18 font-medium'
                 }`}
               >
                 {opt.label}
@@ -403,12 +403,12 @@ export function ScriptSyncPanel({
       {/* Tap-to-Sync Controls */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[#F7F5E8]">ট্যাপ করে সিঙ্ক করুন</h3>
+          <h3 className="text-sm font-semibold text-[#254336]">ট্যাপ করে সিঙ্ক করুন</h3>
           <button
             type="button"
             onClick={onClearSync}
             disabled={syncedCount === 0}
-            className="text-xs text-[#F7F5E8]/60 hover:text-[#D9D28B] disabled:opacity-40 transition-colors whitespace-nowrap"
+            className="text-xs text-[#162920]/60 hover:text-[#254336] font-medium disabled:opacity-40 transition-colors whitespace-nowrap"
           >
             সব সময় মুছুন
           </button>
@@ -420,7 +420,7 @@ export function ScriptSyncPanel({
               type="button"
               onClick={onStartTapSync}
               disabled={baseLineCount === 0 && !script.trim()}
-              className="h-11 rounded-xl bg-[#1b3128] hover:bg-[#162921] border border-[#D9D28B]/45 disabled:opacity-40 text-[#D9D28B] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              className="h-11 rounded-xl bg-[#D9D28B]/24 hover:bg-[#D9D28B]/38 border border-[#254336]/20 disabled:opacity-40 text-[#254336] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
             >
               ট্যাপ করে সিঙ্ক করুন
             </button>
@@ -428,9 +428,9 @@ export function ScriptSyncPanel({
               type="button"
               onClick={onAutoSplit}
               disabled={!script.trim()}
-              className="h-11 rounded-xl bg-[#1b3128] hover:bg-[#162921] border border-[#365d4c] disabled:opacity-40 text-[#F7F5E8] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              className="h-11 rounded-xl bg-[#FAF9F4] hover:bg-[#D9D28B]/18 border border-[#254336]/15 disabled:opacity-40 text-[#162920] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <Wand2 className="w-3.5 h-3.5 text-[#D9D28B]" />
+              <Wand2 className="w-3.5 h-3.5 text-[#254336]" />
               স্বয়ংক্রিয় ভাগ
             </button>
           </div>
@@ -440,7 +440,7 @@ export function ScriptSyncPanel({
               type="button"
               onClick={onRecordTap}
               disabled={tapCount >= baseLineCount}
-              className="w-full h-14 rounded-2xl bg-[#D9D28B] hover:bg-[#e5dfa0] active:scale-[0.98] disabled:bg-[#1b3128] disabled:text-[#F7F5E8]/45 text-[#254336] font-bold text-sm flex flex-col items-center justify-center transition-all shadow-lg px-3"
+              className="w-full h-14 rounded-2xl bg-[#254336] hover:bg-[#1b3128] active:scale-[0.98] disabled:bg-[#FAF9F4] disabled:text-[#162920]/45 text-[#F7F5E8] font-bold text-sm flex flex-col items-center justify-center transition-all shadow-md px-3"
             >
               <span>
                 {tapCount >= baseLineCount
@@ -448,7 +448,7 @@ export function ScriptSyncPanel({
                   : `লাইন ${tapCount + 1}-এর জন্য ট্যাপ বা স্পেস চাপুন`}
               </span>
               {nextSyncLine && (
-                <span className="text-xs font-medium opacity-85 truncate max-w-[95%]">
+                <span className="text-xs font-medium text-[#D9D28B] truncate max-w-[95%]">
                   {nextSyncLine}
                 </span>
               )}
@@ -457,18 +457,18 @@ export function ScriptSyncPanel({
               <button
                 type="button"
                 onClick={onClearSync}
-                className="h-9 px-3 rounded-lg bg-[#1b3128] hover:bg-[#162921] border border-[#365d4c] text-xs text-[#F7F5E8] flex items-center gap-1.5"
+                className="h-9 px-3 rounded-lg bg-[#FAF9F4] hover:bg-[#D9D28B]/20 border border-[#254336]/15 text-xs text-[#162920] font-medium flex items-center gap-1.5"
               >
-                <RotateCcw className="w-3 h-3 text-[#D9D28B]" />
+                <RotateCcw className="w-3 h-3 text-[#254336]" />
                 ট্যাপ মুছুন
               </button>
-              <span className="text-xs text-[#D9D28B]">
+              <span className="text-xs text-[#254336] font-semibold">
                 {isPlaying ? 'লাইভ রেকর্ড হচ্ছে…' : 'পজ করা আছে'}
               </span>
               <button
                 type="button"
                 onClick={onStopTapSync}
-                className="h-9 px-3.5 rounded-lg bg-[#D9D28B] hover:bg-[#e5dfa0] text-xs font-bold text-[#254336]"
+                className="h-9 px-3.5 rounded-lg bg-[#254336] hover:bg-[#1b3128] text-xs font-bold text-[#F7F5E8]"
               >
                 সম্পন্ন
               </button>
@@ -480,13 +480,13 @@ export function ScriptSyncPanel({
       {/* Script Editor */}
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#F7F5E8]">
+          <h3 className="text-sm font-semibold text-[#254336]">
             স্ক্রিপ্ট (প্রতি লাইনে একটি বাক্য)
           </h3>
           <button
             type="button"
             onClick={wrapSelectionWithAsterisks}
-            className="h-8 px-2.5 rounded-lg bg-[#1b3128] hover:bg-[#162921] border border-[#D9D28B]/40 text-xs font-medium text-[#D9D28B] flex items-center gap-1 whitespace-nowrap transition-colors"
+            className="h-8 px-2.5 rounded-lg bg-[#D9D28B]/24 hover:bg-[#D9D28B]/38 border border-[#254336]/20 text-xs font-semibold text-[#254336] flex items-center gap-1 whitespace-nowrap transition-colors"
           >
             <Highlighter className="w-3.5 h-3.5" />
             *হাইলাইট* দিন
@@ -499,9 +499,9 @@ export function ScriptSyncPanel({
           onChange={(e) => onChangeScript(e.target.value)}
           rows={5}
           placeholder="প্রতিটি লাইনে একটি করে বাক্য লিখুন এবং বিশেষ শব্দে *তারকা* চিহ্ন দিন…"
-          className="w-full rounded-xl bg-[#1b3128] border border-[#365d4c] p-3 text-sm text-[#F7F5E8] placeholder:text-[#F7F5E8]/45 leading-relaxed focus:outline-none focus:border-[#D9D28B] resize-y"
+          className="w-full rounded-xl bg-[#FAF9F4] border border-[#254336]/15 p-3 text-sm text-[#162920] placeholder:text-[#162920]/40 leading-relaxed focus:outline-none focus:bg-[#FFFFFF] focus:border-[#254336] resize-y"
         />
-        <p className="text-xs text-[#F7F5E8]/60 leading-relaxed">
+        <p className="text-xs text-[#162920]/55 leading-relaxed">
           টাইমস্ট্যাম্প না থাকলে ক্যানভাস ফাঁকা থাকবে। SRT/TXT/JSON লোড করুন, ট্যাপ করে সিঙ্ক করুন অথবা স্বয়ংক্রিয় ভাগ চাপুন।
         </p>
       </section>
@@ -509,13 +509,13 @@ export function ScriptSyncPanel({
       {/* Timed Cue List */}
       <section className="space-y-2 pb-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[#F7F5E8]">
+          <h3 className="text-sm font-semibold text-[#254336]">
             লাইনের তালিকা ({syncedCount} / {cues.length} সিঙ্কড)
           </h3>
-          <span className="text-xs text-[#F7F5E8]/60">প্রিভিউ দেখতে লাইনে চাপুন</span>
+          <span className="text-xs text-[#162920]/55">প্রিভিউ দেখতে লাইনে চাপুন</span>
         </div>
 
-        <div className="divide-y divide-[#365d4c]/70 border border-[#365d4c] rounded-xl overflow-hidden bg-[#1b3128]/70">
+        <div className="divide-y divide-[#254336]/10 border border-[#254336]/12 rounded-xl overflow-hidden bg-[#FFFFFF]">
           {cues.map((cue, idx) => {
             const isActive = idx === activeCueIndex;
             const isNextSync = isSyncMode && (cue.parentIndex ?? idx) === tapCount && (cue.subIndex ?? 0) === 0;
@@ -528,10 +528,10 @@ export function ScriptSyncPanel({
                 key={cue.id}
                 className={`flex items-center justify-between gap-2 px-3 py-2.5 transition-colors ${
                   isNextSync
-                    ? 'bg-[#D9D28B]/20'
+                    ? 'bg-[#D9D28B]/32'
                     : isActive
-                    ? 'bg-[#2e5243]'
-                    : 'hover:bg-[#254336]/70'
+                    ? 'bg-[#D9D28B]/20'
+                    : 'hover:bg-[#FAF9F4]'
                 }`}
               >
                 <button
@@ -543,16 +543,16 @@ export function ScriptSyncPanel({
                   className="flex-1 min-w-0 text-left disabled:opacity-65 disabled:cursor-default"
                 >
                   <div className="flex items-center gap-2 text-[11px] font-mono-time">
-                    <span className={isActive || isNextSync ? 'text-[#D9D28B] font-semibold' : 'text-[#F7F5E8]/55'}>
+                    <span className={isActive || isNextSync ? 'text-[#254336] font-bold' : 'text-[#162920]/50'}>
                       {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <span className={hasTime ? 'text-[#D9D28B]/85' : 'text-[#F7F5E8]/45 font-bangla'}>
+                    <span className={hasTime ? 'text-[#254336]/85 font-medium' : 'text-[#162920]/45 font-bangla'}>
                       {hasTime
                         ? `${formatTimecode(cue.start, true)} – ${formatTimecode(cue.end, true)}`
                         : 'সিঙ্ক হয়নি'}
                     </span>
                   </div>
-                  <div className="text-xs text-[#F7F5E8] truncate mt-0.5">
+                  <div className="text-xs text-[#162920] font-medium truncate mt-0.5">
                     {cue.plainText}
                   </div>
                 </button>
@@ -564,7 +564,7 @@ export function ScriptSyncPanel({
                     onClick={() => onNudgeCue(idx, -0.2)}
                     aria-label={`লাইন ${idx + 1} ০.২ সেকেন্ড এগিয়ে নিন`}
                     title="০.২ সেকেন্ড আগে"
-                    className="w-7 h-7 rounded-lg bg-[#254336] hover:bg-[#315847] border border-[#365d4c] disabled:opacity-30 text-[#F7F5E8] flex items-center justify-center transition-colors"
+                    className="w-7 h-7 rounded-lg bg-[#FAF9F4] hover:bg-[#D9D28B]/25 border border-[#254336]/15 disabled:opacity-30 text-[#254336] flex items-center justify-center transition-colors"
                   >
                     <Minus className="w-3 h-3" />
                   </button>
@@ -574,7 +574,7 @@ export function ScriptSyncPanel({
                     onClick={() => onNudgeCue(idx, 0.2)}
                     aria-label={`লাইন ${idx + 1} ০.২ সেকেন্ড পিছিয়ে নিন`}
                     title="০.২ সেকেন্ড পরে"
-                    className="w-7 h-7 rounded-lg bg-[#254336] hover:bg-[#315847] border border-[#365d4c] disabled:opacity-30 text-[#F7F5E8] flex items-center justify-center transition-colors"
+                    className="w-7 h-7 rounded-lg bg-[#FAF9F4] hover:bg-[#D9D28B]/25 border border-[#254336]/15 disabled:opacity-30 text-[#254336] flex items-center justify-center transition-colors"
                   >
                     <Plus className="w-3 h-3" />
                   </button>

@@ -99,23 +99,23 @@ export function CardEditorPanel({
   return (
     <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-4 md:px-6 py-4 md:py-5 space-y-5">
       {/* Live Card Summary Strip */}
-      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#1b3128] border border-[#365d4c] text-xs">
-        <div className="text-[#F7F5E8]/80 truncate">
-          কার্ড লাইভ প্রিভিউ · <span className="text-[#D9D28B] font-semibold">{totalWords} টি শব্দ</span>
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#D9D28B]/16 border border-[#D9D28B]/55 text-xs">
+        <div className="text-[#162920] truncate">
+          কার্ড লাইভ প্রিভিউ · <span className="text-[#254336] font-bold">{totalWords} টি শব্দ</span>
         </div>
         <button
           type="button"
           onClick={onQuickPng}
-          className="h-8 px-3 rounded-lg bg-[#D9D28B] hover:bg-[#e5dfa0] text-[#162920] font-bold text-xs flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+          className="h-8 px-3 rounded-lg bg-[#254336] hover:bg-[#1b3128] text-[#F7F5E8] font-bold text-xs flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 shadow-2xs"
         >
-          <ImageDown className="w-3.5 h-3.5" />
+          <ImageDown className="w-3.5 h-3.5 text-[#D9D28B]" />
           PNG সেভ
         </button>
       </div>
 
       {/* Badge / Heading */}
       <section className="space-y-2">
-        <label htmlFor="card-badge-input" className="text-sm font-semibold text-[#F7F5E8] block">
+        <label htmlFor="card-badge-input" className="text-sm font-semibold text-[#254336] block">
           ব্যাচ / শিরোনাম
         </label>
         <input
@@ -124,9 +124,9 @@ export function CardEditorPanel({
           value={kickerText}
           onChange={(e) => onChangeKicker(e.target.value)}
           placeholder="যেমন: আজকের ভাবনা"
-          className="w-full h-11 px-3.5 rounded-xl bg-[#1b3128] border border-[#365d4c] text-sm text-[#F7F5E8] placeholder:text-[#F7F5E8]/45 focus:outline-none focus:border-[#D9D28B] transition-colors"
+          className="w-full h-11 px-3.5 rounded-xl bg-[#FAF9F4] border border-[#254336]/15 text-sm text-[#162920] placeholder:text-[#162920]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#254336] transition-colors"
         />
-        <p className="text-xs text-[#F7F5E8]/60">
+        <p className="text-xs text-[#162920]/55">
           কার্ডের মূল লেখার উপরে ছোট শিরোনাম হিসেবে দেখাবে (ফাঁকা রাখলে লুকানো থাকবে)।
         </p>
       </section>
@@ -134,10 +134,10 @@ export function CardEditorPanel({
       {/* Main Quote Text */}
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor="card-quote-input" className="text-sm font-semibold text-[#F7F5E8]">
+          <label htmlFor="card-quote-input" className="text-sm font-semibold text-[#254336]">
             মূল উদ্ধৃতি / কার্ডের লেখা
           </label>
-          <span className="text-xs text-[#D9D28B]/85 whitespace-nowrap">
+          <span className="text-xs text-[#254336]/75 font-medium whitespace-nowrap">
             {nonEmptyLines.length} লাইন
           </span>
         </div>
@@ -147,7 +147,7 @@ export function CardEditorPanel({
           value={script}
           onChange={(e) => onChangeScript(e.target.value)}
           placeholder="এখানে আপনার বাংলা উদ্ধৃতি বা কার্ডের লেখা লিখুন..."
-          className="w-full px-3.5 py-3 rounded-xl bg-[#1b3128] border border-[#365d4c] text-sm leading-relaxed text-[#F7F5E8] placeholder:text-[#F7F5E8]/45 focus:outline-none focus:border-[#D9D28B] resize-y transition-colors"
+          className="w-full px-3.5 py-3 rounded-xl bg-[#FAF9F4] border border-[#254336]/15 text-sm leading-relaxed text-[#162920] placeholder:text-[#162920]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#254336] resize-y transition-colors"
         />
       </section>
 
@@ -155,15 +155,15 @@ export function CardEditorPanel({
       <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-[#D9D28B]" />
-            <h3 className="text-sm font-semibold text-[#F7F5E8]">হাইলাইট শব্দ নির্বাচন</h3>
+            <Sparkles className="w-4 h-4 text-[#254336]" />
+            <h3 className="text-sm font-semibold text-[#254336]">হাইলাইট শব্দ নির্বাচন</h3>
           </div>
           <div className="flex items-center gap-2">
             {manualHighlightCount > 0 && (
               <button
                 type="button"
                 onClick={() => onChangeScript(clearAllHighlights(script))}
-                className="text-xs text-[#F7F5E8]/70 hover:text-[#D9D28B] flex items-center gap-1 whitespace-nowrap"
+                className="text-xs text-[#162920]/65 hover:text-[#254336] font-medium flex items-center gap-1 whitespace-nowrap"
               >
                 <Eraser className="w-3 h-3" />
                 সব মুছুন
@@ -174,8 +174,8 @@ export function CardEditorPanel({
               onClick={() => onToggleAutoKeywords(!autoKeywords)}
               className={`h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap ${
                 autoKeywords
-                  ? 'bg-[#D9D28B]/20 border-[#D9D28B] text-[#D9D28B]'
-                  : 'bg-[#1b3128] border-[#365d4c] text-[#F7F5E8]/70 hover:text-[#F7F5E8]'
+                  ? 'bg-[#D9D28B]/30 border-[#254336]/30 text-[#254336]'
+                  : 'bg-[#FAF9F4] border-[#254336]/15 text-[#162920]/65 hover:text-[#254336]'
               }`}
             >
               স্বয়ংক্রিয়: {autoKeywords ? 'চালু' : 'বন্ধ'}
@@ -183,16 +183,16 @@ export function CardEditorPanel({
           </div>
         </div>
 
-        <p className="text-xs text-[#F7F5E8]/65">
+        <p className="text-xs text-[#162920]/60">
           যেকোনো শব্দে ট্যাপ করলে সেটি হাইলাইট হবে, আবার ট্যাপ করলে হাইলাইট সরে যাবে।
         </p>
 
         {nonEmptyLines.length === 0 ? (
-          <div className="px-3.5 py-4 rounded-xl bg-[#1b3128] border border-dashed border-[#365d4c] text-xs text-[#F7F5E8]/55 text-center">
+          <div className="px-3.5 py-4 rounded-xl bg-[#FAF9F4] border border-dashed border-[#254336]/20 text-xs text-[#162920]/55 text-center">
             উপরে মূল উদ্ধৃতি লিখলে এখানে শব্দগুলো নির্বাচন করতে পারবেন।
           </div>
         ) : (
-          <div className="p-3 rounded-xl bg-[#1b3128] border border-[#365d4c] space-y-2.5">
+          <div className="p-3 rounded-xl bg-[#FAF9F4] border border-[#254336]/12 space-y-2.5">
             {nonEmptyLines.map((line) => (
               <div key={line.lineIdx} className="flex flex-wrap gap-1.5">
                 {line.tokens.map((tk, idx) => (
@@ -205,8 +205,8 @@ export function CardEditorPanel({
                     }
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                       tk.highlight
-                        ? 'bg-[#D9D28B] border-[#D9D28B] text-[#162920] font-bold shadow-sm'
-                        : 'bg-[#254336] border-[#365d4c] text-[#F7F5E8] hover:border-[#D9D28B]/60'
+                        ? 'bg-[#254336] border-[#254336] text-[#F7F5E8] font-bold shadow-sm'
+                        : 'bg-[#FFFFFF] border-[#254336]/15 text-[#162920] hover:bg-[#D9D28B]/20 hover:border-[#254336]/35'
                     }`}
                   >
                     {tk.text}
@@ -220,7 +220,7 @@ export function CardEditorPanel({
 
       {/* Author / Footer Credit */}
       <section className="space-y-2 pb-2">
-        <label htmlFor="card-author-input" className="text-sm font-semibold text-[#F7F5E8] block">
+        <label htmlFor="card-author-input" className="text-sm font-semibold text-[#254336] block">
           লেখক / ফুটার ক্রেডিট
         </label>
         <input
@@ -229,9 +229,9 @@ export function CardEditorPanel({
           value={watermarkText}
           onChange={(e) => onChangeWatermark(e.target.value)}
           placeholder="যেমন: Not Errors"
-          className="w-full h-11 px-3.5 rounded-xl bg-[#1b3128] border border-[#365d4c] text-sm text-[#F7F5E8] placeholder:text-[#F7F5E8]/45 focus:outline-none focus:border-[#D9D28B] transition-colors"
+          className="w-full h-11 px-3.5 rounded-xl bg-[#FAF9F4] border border-[#254336]/15 text-sm text-[#162920] placeholder:text-[#162920]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#254336] transition-colors"
         />
-        <p className="text-xs text-[#F7F5E8]/60">
+        <p className="text-xs text-[#162920]/55">
           কার্ডের নিচে লেখকের নাম বা ব্র্যান্ড ক্রেডিট হিসেবে দেখাবে।
         </p>
       </section>

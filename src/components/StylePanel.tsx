@@ -92,7 +92,7 @@ export function StylePanel({
     <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-4 md:px-6 py-4 md:py-5 space-y-6">
       {/* 3 After Effects-inspired Motion Themes */}
       <section className="space-y-2.5">
-        <h3 className="text-sm font-semibold text-[#F7F5E8]">মোশন থিম</h3>
+        <h3 className="text-sm font-semibold text-[#254336]">মোশন থিম</h3>
         <div className="space-y-2">
           {THEME_LIST.map((theme) => {
             const active = theme.id === themeId;
@@ -103,20 +103,20 @@ export function StylePanel({
                 onClick={() => onSelectTheme(theme.id)}
                 className={`w-full text-left px-3.5 py-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
                   active
-                    ? 'bg-[#D9D28B]/16 border-[#D9D28B]'
-                    : 'bg-[#1b3128] border-[#365d4c] hover:border-[#D9D28B]/50'
+                    ? 'bg-[#D9D28B]/24 border-[#254336]/35 shadow-2xs'
+                    : 'bg-[#FAF9F4] border-[#254336]/12 hover:bg-[#D9D28B]/12 hover:border-[#254336]/25'
                 }`}
               >
                 <div className="min-w-0">
-                  <div className={`text-sm font-semibold ${active ? 'text-[#D9D28B]' : 'text-[#F7F5E8]'}`}>
+                  <div className={`text-sm font-semibold ${active ? 'text-[#254336]' : 'text-[#162920]'}`}>
                     {theme.name}
                   </div>
-                  <div className="text-xs text-[#F7F5E8]/70 mt-0.5 truncate">
+                  <div className="text-xs text-[#162920]/60 mt-0.5 truncate">
                     {theme.subtitle}
                   </div>
                 </div>
                 <span
-                  className="w-5 h-5 rounded-full shrink-0 border border-[#F7F5E8]/25"
+                  className="w-5 h-5 rounded-full shrink-0 border border-[#254336]/25"
                   style={{ backgroundColor: theme.accent }}
                 />
               </button>
@@ -128,12 +128,12 @@ export function StylePanel({
       {/* Kinetic Typography Preset */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#F7F5E8]">কাইনেটিক অ্যানিমেশন</h3>
+          <h3 className="text-sm font-semibold text-[#254336]">কাইনেটিক অ্যানিমেশন</h3>
           <button
             type="button"
             onClick={() => onToggleAutoKeywords(!autoKeywords)}
-            className={`text-xs font-medium transition-colors whitespace-nowrap ${
-              autoKeywords ? 'text-[#D9D28B]' : 'text-[#F7F5E8]/55 hover:text-[#F7F5E8]'
+            className={`text-xs font-semibold transition-colors whitespace-nowrap ${
+              autoKeywords ? 'text-[#254336]' : 'text-[#162920]/50 hover:text-[#254336]'
             }`}
           >
             স্বয়ংক্রিয় কি-ওয়ার্ড: {autoKeywords ? 'চালু' : 'বন্ধ'}
@@ -153,10 +153,10 @@ export function StylePanel({
                 key={mode.id}
                 type="button"
                 onClick={() => onSelectKineticMode(mode.id)}
-                className={`h-9 px-2 rounded-lg text-xs font-medium border whitespace-nowrap transition-colors ${
+                className={`h-9 px-2 rounded-lg text-xs border whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-[#D9D28B] border-[#D9D28B] text-[#254336] font-bold'
-                    : 'bg-[#1b3128] border-[#365d4c] text-[#F7F5E8]/80 hover:text-[#F7F5E8] hover:border-[#D9D28B]/50'
+                    ? 'bg-[#254336] border-[#254336] text-[#F7F5E8] font-bold shadow-2xs'
+                    : 'bg-[#FAF9F4] border-[#254336]/12 text-[#162920]/80 hover:text-[#254336] hover:bg-[#D9D28B]/18 font-medium'
                 }`}
               >
                 {mode.label}
@@ -168,8 +168,8 @@ export function StylePanel({
 
       {/* Highlight Shape Selector */}
       <section className="space-y-2.5">
-        <h3 className="text-sm font-semibold text-[#F7F5E8]">হাইলাইট শেপ</h3>
-        <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#1b3128] border border-[#365d4c]">
+        <h3 className="text-sm font-semibold text-[#254336]">হাইলাইট শেপ</h3>
+        <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#FAF9F4] border border-[#254336]/12">
           {HIGHLIGHT_STYLES.map((st) => {
             const active = st.id === highlightStyle;
             return (
@@ -177,10 +177,10 @@ export function StylePanel({
                 key={st.id}
                 type="button"
                 onClick={() => onSelectHighlightStyle(st.id)}
-                className={`h-9 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`h-9 rounded-lg text-xs whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-[#D9D28B] text-[#254336] font-bold'
-                    : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8]'
+                    ? 'bg-[#254336] text-[#F7F5E8] font-bold shadow-2xs'
+                    : 'text-[#162920]/75 hover:text-[#254336] hover:bg-[#D9D28B]/18 font-medium'
                 }`}
               >
                 {st.name}
@@ -193,13 +193,13 @@ export function StylePanel({
       {/* Background Layer (strictly filtered by active mode: Card vs Video) */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#F7F5E8]">
+          <h3 className="text-sm font-semibold text-[#254336]">
             {isCardMode ? 'কার্ড ব্যাকগ্রাউন্ড' : 'ভিডিও ব্যাকগ্রাউন্ড'}
           </h3>
           <button
             type="button"
             onClick={() => bgFileRef.current?.click()}
-            className="text-xs font-medium text-[#D9D28B] hover:text-[#e5dfa0] flex items-center gap-1 whitespace-nowrap"
+            className="text-xs font-semibold text-[#254336] hover:text-[#1b3128] flex items-center gap-1 whitespace-nowrap"
           >
             <ImagePlus className="w-3.5 h-3.5" />
             {isCardMode ? 'ছবি আপলোড' : 'লুপ ভিডিও / ছবি'}
@@ -218,17 +218,17 @@ export function StylePanel({
         </div>
 
         {customMediaName && (bgId === 'custom-video' || bgId === 'custom-image') && (
-          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#D9D28B]/14 border border-[#D9D28B]/40 text-xs">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#D9D28B]/22 border border-[#D9D28B]/60 text-xs">
             <div className="flex items-center gap-2 min-w-0">
-              <Film className="w-3.5 h-3.5 text-[#D9D28B] shrink-0" />
-              <span className="text-[#F7F5E8] truncate">{customMediaName}</span>
+              <Film className="w-3.5 h-3.5 text-[#254336] shrink-0" />
+              <span className="text-[#162920] font-medium truncate">{customMediaName}</span>
             </div>
             <button
               type="button"
               onClick={onClearCustomBg}
               aria-label="কাস্টম ব্যাকগ্রাউন্ড মুছুন"
               title="মুছুন"
-              className="w-7 h-7 rounded-lg text-[#D9D28B] hover:bg-[#1b3128]/50 flex items-center justify-center shrink-0"
+              className="w-7 h-7 rounded-lg text-[#254336] hover:bg-[#FFFFFF]/70 flex items-center justify-center shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -246,12 +246,12 @@ export function StylePanel({
                 className="group flex flex-col gap-1.5 text-left focus-visible:outline-none"
               >
                 <div
-                  className={`relative w-full rounded-xl overflow-hidden border transition-all ${
+                  className={`relative w-full rounded-xl overflow-hidden border transition-all shadow-2xs ${
                     isCardMode ? 'aspect-square' : 'aspect-[9/14]'
                   } ${
                     active
-                      ? 'border-[#D9D28B] ring-1 ring-[#D9D28B]/60'
-                      : 'border-[#365d4c] group-hover:border-[#D9D28B]/50'
+                      ? 'border-[#254336] ring-2 ring-[#D9D28B]/75'
+                      : 'border-[#254336]/15 group-hover:border-[#254336]/40'
                   }`}
                   style={{ backgroundColor: bg.previewColor || '#254336' }}
                 >
@@ -394,8 +394,8 @@ export function StylePanel({
                   )}
                 </div>
                 <span
-                  className={`text-[11px] font-medium truncate ${
-                    active ? 'text-[#D9D28B]' : 'text-[#F7F5E8]/70'
+                  className={`text-[11px] truncate ${
+                    active ? 'text-[#254336] font-bold' : 'text-[#162920]/70 font-medium'
                   }`}
                 >
                   {bg.name}
@@ -409,7 +409,7 @@ export function StylePanel({
       {/* Colors & Font (saved independently per Card / Video draft) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#F7F5E8]">রঙ ও ফন্ট</h3>
+          <h3 className="text-sm font-semibold text-[#254336]">রঙ ও ফন্ট</h3>
           {(bgColor || textColor || accentColor) && (
             <button
               type="button"
@@ -418,7 +418,7 @@ export function StylePanel({
                 onChangeTextColor(null);
                 onChangeAccentColor(null);
               }}
-              className="text-xs font-medium text-[#D9D28B] hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-[#254336] hover:underline whitespace-nowrap"
             >
               থিমের ডিফল্ট রঙ
             </button>
@@ -427,51 +427,51 @@ export function StylePanel({
 
         <div className="grid grid-cols-3 gap-2">
           {/* Background Color */}
-          <label className="p-2 rounded-xl bg-[#1b3128] border border-[#365d4c] flex flex-col gap-1.5 cursor-pointer hover:border-[#D9D28B]/50 transition-colors">
-            <span className="text-[11px] text-[#F7F5E8]/75 whitespace-nowrap">ব্যাকগ্রাউন্ড</span>
+          <label className="p-2 rounded-xl bg-[#FAF9F4] border border-[#254336]/12 flex flex-col gap-1.5 cursor-pointer hover:border-[#254336]/35 transition-colors">
+            <span className="text-[11px] text-[#162920]/70 whitespace-nowrap">ব্যাকগ্রাউন্ড</span>
             <div className="flex items-center gap-2">
               <input
                 type="color"
                 value={bgColor || '#254336'}
                 onChange={(e) => onChangeBgColor(e.target.value)}
                 aria-label="ব্যাকগ্রাউন্ড রঙ"
-                className="w-6 h-6 rounded border-0 bg-transparent p-0 cursor-pointer shrink-0"
+                className="w-6 h-6 rounded border border-[#254336]/15 bg-transparent p-0 cursor-pointer shrink-0"
               />
-              <span className="text-[11px] font-mono-time text-[#D9D28B] truncate">
+              <span className="text-[11px] font-mono-time text-[#254336] font-medium truncate">
                 {bgColor || '#254336'}
               </span>
             </div>
           </label>
 
           {/* Text Color */}
-          <label className="p-2 rounded-xl bg-[#1b3128] border border-[#365d4c] flex flex-col gap-1.5 cursor-pointer hover:border-[#D9D28B]/50 transition-colors">
-            <span className="text-[11px] text-[#F7F5E8]/75 whitespace-nowrap">টেক্সট রঙ</span>
+          <label className="p-2 rounded-xl bg-[#FAF9F4] border border-[#254336]/12 flex flex-col gap-1.5 cursor-pointer hover:border-[#254336]/35 transition-colors">
+            <span className="text-[11px] text-[#162920]/70 whitespace-nowrap">টেক্সট রঙ</span>
             <div className="flex items-center gap-2">
               <input
                 type="color"
                 value={textColor || '#F7F5E8'}
                 onChange={(e) => onChangeTextColor(e.target.value)}
                 aria-label="টেক্সট রঙ"
-                className="w-6 h-6 rounded border-0 bg-transparent p-0 cursor-pointer shrink-0"
+                className="w-6 h-6 rounded border border-[#254336]/15 bg-transparent p-0 cursor-pointer shrink-0"
               />
-              <span className="text-[11px] font-mono-time text-[#D9D28B] truncate">
+              <span className="text-[11px] font-mono-time text-[#254336] font-medium truncate">
                 {textColor || '#F7F5E8'}
               </span>
             </div>
           </label>
 
           {/* Highlight / Accent Color */}
-          <label className="p-2 rounded-xl bg-[#1b3128] border border-[#365d4c] flex flex-col gap-1.5 cursor-pointer hover:border-[#D9D28B]/50 transition-colors">
-            <span className="text-[11px] text-[#F7F5E8]/75 whitespace-nowrap">হাইলাইট রঙ</span>
+          <label className="p-2 rounded-xl bg-[#FAF9F4] border border-[#254336]/12 flex flex-col gap-1.5 cursor-pointer hover:border-[#254336]/35 transition-colors">
+            <span className="text-[11px] text-[#162920]/70 whitespace-nowrap">হাইলাইট রঙ</span>
             <div className="flex items-center gap-2">
               <input
                 type="color"
                 value={accentColor || '#D9D28B'}
                 onChange={(e) => onChangeAccentColor(e.target.value)}
                 aria-label="হাইলাইট রঙ"
-                className="w-6 h-6 rounded border-0 bg-transparent p-0 cursor-pointer shrink-0"
+                className="w-6 h-6 rounded border border-[#254336]/15 bg-transparent p-0 cursor-pointer shrink-0"
               />
-              <span className="text-[11px] font-mono-time text-[#D9D28B] truncate">
+              <span className="text-[11px] font-mono-time text-[#254336] font-medium truncate">
                 {accentColor || '#D9D28B'}
               </span>
             </div>
@@ -480,8 +480,8 @@ export function StylePanel({
 
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#F7F5E8]/80 font-medium">বাংলা ফন্ট নির্বাচন</span>
-            <span className="text-[11px] text-[#D9D28B] font-semibold">
+            <span className="text-[#162920]/80 font-medium">বাংলা ফন্ট নির্বাচন</span>
+            <span className="text-[11px] text-[#254336] font-semibold">
               {fontFamily || 'Anek Bangla'}
             </span>
           </div>
@@ -495,8 +495,8 @@ export function StylePanel({
                   onClick={() => onChangeFontFamily(font.id)}
                   className={`px-2 py-2.5 rounded-xl border text-center transition-all flex flex-col items-center gap-0.5 ${
                     active
-                      ? 'bg-[#D9D28B]/18 border-[#D9D28B] text-[#D9D28B]'
-                      : 'bg-[#1b3128] border-[#365d4c] text-[#F7F5E8]/80 hover:border-[#D9D28B]/50 hover:text-[#F7F5E8]'
+                      ? 'bg-[#D9D28B]/28 border-[#254336] text-[#254336] shadow-2xs'
+                      : 'bg-[#FAF9F4] border-[#254336]/12 text-[#162920]/80 hover:border-[#254336]/35 hover:bg-[#D9D28B]/14'
                   }`}
                 >
                   <span
@@ -505,7 +505,7 @@ export function StylePanel({
                   >
                     {font.sample}
                   </span>
-                  <span className="text-[10px] leading-tight opacity-80 truncate w-full">
+                  <span className="text-[10px] leading-tight opacity-75 truncate w-full">
                     {font.label}
                   </span>
                 </button>
@@ -517,12 +517,12 @@ export function StylePanel({
 
       {/* Motion & Optics Sliders */}
       <section className="space-y-4">
-        <h3 className="text-sm font-semibold text-[#F7F5E8]">টাইপোগ্রাফি ও ক্যামেরা</h3>
+        <h3 className="text-sm font-semibold text-[#254336]">টাইপোগ্রাফি ও ক্যামেরা</h3>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#F7F5E8]/75">ফন্টের আকার</span>
-            <span className="text-[#D9D28B] font-mono-time">{Math.round(fontScale * 100)}%</span>
+            <span className="text-[#162920]/75">ফন্টের আকার</span>
+            <span className="text-[#254336] font-semibold font-mono-time">{Math.round(fontScale * 100)}%</span>
           </div>
           <input
             type="range"
@@ -538,8 +538,8 @@ export function StylePanel({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#F7F5E8]/75">ভিনেট গভীরতা</span>
-            <span className="text-[#D9D28B] font-mono-time">{Math.round(vignetteStrength * 100)}%</span>
+            <span className="text-[#162920]/75">ভিনেট গভীরতা</span>
+            <span className="text-[#254336] font-semibold font-mono-time">{Math.round(vignetteStrength * 100)}%</span>
           </div>
           <input
             type="range"
@@ -555,8 +555,8 @@ export function StylePanel({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#F7F5E8]/75">ক্যামেরা জুম ও ড্রিফট</span>
-            <span className="text-[#D9D28B] font-mono-time">{Math.round(motionIntensity * 100)}%</span>
+            <span className="text-[#162920]/75">ক্যামেরা জুম ও ড্রিফট</span>
+            <span className="text-[#254336] font-semibold font-mono-time">{Math.round(motionIntensity * 100)}%</span>
           </div>
           <input
             type="range"
@@ -571,14 +571,14 @@ export function StylePanel({
         </div>
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-xs text-[#F7F5E8]/85">নিচে প্রোগ্রেস বার দেখান</span>
+          <span className="text-xs text-[#162920]/85 font-medium">নিচে প্রোগ্রেস বার দেখান</span>
           <button
             type="button"
             onClick={() => onToggleProgressLine(!showProgressLine)}
             className={`px-3 h-8 rounded-lg text-xs font-bold transition-colors ${
               showProgressLine
-                ? 'bg-[#D9D28B] text-[#254336]'
-                : 'bg-[#1b3128] border border-[#365d4c] text-[#F7F5E8]/70 hover:text-[#F7F5E8]'
+                ? 'bg-[#254336] text-[#F7F5E8]'
+                : 'bg-[#FAF9F4] border border-[#254336]/15 text-[#162920]/65 hover:text-[#254336]'
             }`}
           >
             {showProgressLine ? 'চালু' : 'বন্ধ'}
@@ -588,38 +588,38 @@ export function StylePanel({
 
       {/* Watermark & Kicker */}
       <section className="space-y-3 pb-2">
-        <h3 className="text-sm font-semibold text-[#F7F5E8]">ব্র্যান্ডিং</h3>
+        <h3 className="text-sm font-semibold text-[#254336]">ব্র্যান্ডিং</h3>
         <div className="space-y-2.5">
           <div>
-            <label className="text-xs text-[#F7F5E8]/75 block mb-1">ব্র্যান্ড ওয়াটারমার্ক</label>
+            <label className="text-xs text-[#162920]/70 block mb-1">ব্র্যান্ড ওয়াটারমার্ক</label>
             <input
               type="text"
               value={watermarkText}
               onChange={(e) => onChangeWatermark(e.target.value)}
               placeholder="Not Errors"
-              className="w-full h-10 px-3 rounded-xl bg-[#1b3128] border border-[#365d4c] text-sm text-[#F7F5E8] placeholder:text-[#F7F5E8]/45 focus:outline-none focus:border-[#D9D28B]"
+              className="w-full h-10 px-3 rounded-xl bg-[#FAF9F4] border border-[#254336]/15 text-sm text-[#162920] placeholder:text-[#162920]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#254336]"
             />
           </div>
           <div>
-            <label className="text-xs text-[#F7F5E8]/75 block mb-1">ঐচ্ছিক শিরোনাম (লেখার উপরে)</label>
+            <label className="text-xs text-[#162920]/70 block mb-1">ঐচ্ছিক শিরোনাম (লেখার উপরে)</label>
             <input
               type="text"
               value={kickerText}
               onChange={(e) => onChangeKicker(e.target.value)}
               placeholder="যেমন: ভাবনার কথা · ০১"
-              className="w-full h-10 px-3 rounded-xl bg-[#1b3128] border border-[#365d4c] text-sm text-[#F7F5E8] placeholder:text-[#F7F5E8]/45 focus:outline-none focus:border-[#D9D28B]"
+              className="w-full h-10 px-3 rounded-xl bg-[#FAF9F4] border border-[#254336]/15 text-sm text-[#162920] placeholder:text-[#162920]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#254336]"
             />
           </div>
           <div className="pt-1">
             <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-[#F7F5E8]/75">
+              <span className="text-[#162920]/75 font-medium">
                 ব্র্যান্ড লোগো ({isCardMode ? 'কার্ড' : 'ভিডিও'})
               </span>
-              <span className="text-[11px] text-[#D9D28B]/80">
+              <span className="text-[11px] text-[#254336]/80 font-medium">
                 {logoMode === 'auto' ? 'স্বয়ংক্রিয়' : logoMode === 'light' ? 'ডার্ক টেক্সট' : 'গোল্ড টেক্সট'}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#1b3128] border border-[#365d4c]">
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#FAF9F4] border border-[#254336]/12">
               {(
                 [
                   { id: 'auto', label: 'অটো' },
@@ -635,8 +635,8 @@ export function StylePanel({
                     onClick={() => onChangeLogoMode(opt.id)}
                     className={`h-8 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-[#D9D28B] text-[#162920]'
-                        : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8]'
+                        ? 'bg-[#254336] text-[#F7F5E8] shadow-2xs'
+                        : 'text-[#162920]/70 hover:text-[#254336] hover:bg-[#D9D28B]/18'
                     }`}
                   >
                     {opt.label}

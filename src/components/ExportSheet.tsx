@@ -142,19 +142,19 @@ export function ExportSheet({
   if (mode === 'card') {
     return (
       <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-4 md:px-6 py-4 md:py-5 space-y-5">
-        <div className="p-4 rounded-2xl bg-[#1b3128] border border-[#365d4c] space-y-2">
-          <div className="text-sm font-semibold text-[#F7F5E8]">স্ট্যাটিক PNG কার্ড এক্সপোর্ট</div>
-          <p className="text-xs text-[#F7F5E8]/70 leading-relaxed">
+        <div className="p-4 rounded-2xl bg-[#FAF9F4] border border-[#254336]/12 space-y-2">
+          <div className="text-sm font-semibold text-[#254336]">স্ট্যাটিক PNG কার্ড এক্সপোর্ট</div>
+          <p className="text-xs text-[#162920]/70 leading-relaxed">
             আপনার বর্তমান ১:১ স্কয়ার কার্ড ডিজাইনটি উচ্চ-রেজোলিউশন (1080×1080) PNG ইমেজ হিসেবে ডাউনলোড করুন।
           </p>
-          <div className="flex items-center justify-between pt-2 text-xs text-[#D9D28B] font-mono-time">
+          <div className="flex items-center justify-between pt-2 text-xs text-[#254336] font-semibold font-mono-time">
             <span>1080 × 1080 px</span>
-            <span>Anek Bangla</span>
+            <span>{renderOptions?.fontFamily || 'Anek Bangla'}</span>
           </div>
         </div>
 
         {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-400/35 text-xs text-red-100">
+          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
             {errorMsg}
           </div>
         )}
@@ -163,14 +163,14 @@ export function ExportSheet({
           type="button"
           onClick={handleExportPng}
           disabled={pngBusy}
-          className="w-full h-12 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] active:scale-[0.98] disabled:opacity-45 text-[#162920] font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg"
+          className="w-full h-12 rounded-xl bg-[#254336] hover:bg-[#1b3128] active:scale-[0.98] disabled:opacity-45 text-[#F7F5E8] font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm"
         >
-          <ImageDown className="w-4 h-4" />
+          <ImageDown className="w-4 h-4 text-[#D9D28B]" />
           {pngBusy ? 'PNG কার্ড তৈরি হচ্ছে…' : 'PNG কার্ড ডাউনলোড করুন'}
         </button>
 
-        <p className="text-xs text-[#F7F5E8]/55 text-center leading-relaxed">
-          MP4 রিল এক্সপোর্ট করতে উপরের <strong>ভিডিও</strong> মোডে যান।
+        <p className="text-xs text-[#162920]/55 text-center leading-relaxed">
+          MP4 রিল এক্সপোর্ট করতে উপরের <strong className="text-[#254336]">ভিডিও</strong> মোডে যান।
         </p>
       </div>
     );
@@ -180,18 +180,18 @@ export function ExportSheet({
     <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-4 md:px-6 py-4 md:py-5 space-y-5">
       {/* Summary row */}
       <div className="flex items-center justify-between py-1 text-xs">
-        <span className="text-[#F7F5E8]/75">
+        <span className="text-[#162920]/70">
           {formatTimecode(totalDuration, false)} ভিডিও · {hasCustomAudio ? 'অডিওসহ' : 'অডিও ছাড়া'}
         </span>
-        <span className="text-[#D9D28B] font-mono-time">
+        <span className="text-[#254336] font-semibold font-mono-time">
           {estFrames} ফ্রেম
         </span>
       </div>
 
       {/* Browser compatibility notice */}
       {(caps.isOlderWebView || !caps.hasWebCodecs) && (
-        <div className="p-3 rounded-xl bg-[#D9D28B]/12 border border-[#D9D28B]/35 flex items-start gap-2.5 text-xs text-[#F7F5E8]/90 leading-relaxed">
-          <AlertTriangle className="w-4 h-4 text-[#D9D28B] shrink-0 mt-0.5" />
+        <div className="p-3 rounded-xl bg-[#D9D28B]/20 border border-[#D9D28B]/60 flex items-start gap-2.5 text-xs text-[#162920] leading-relaxed">
+          <AlertTriangle className="w-4 h-4 text-[#254336] shrink-0 mt-0.5" />
           <div>
             {caps.isOlderWebView
               ? 'ইন-অ্যাপ ব্রাউজার শনাক্ত হয়েছে। দ্রুত হার্ডওয়্যার MP4 এক্সপোর্টের জন্য Chrome বা Safari ব্যবহার করুন।'
@@ -203,7 +203,7 @@ export function ExportSheet({
       {/* Export Options */}
       <section className="space-y-4">
         <div className="space-y-2">
-          <label className="text-sm font-semibold text-[#F7F5E8] block">রেজোলিউশন (৯:১৬)</label>
+          <label className="text-sm font-semibold text-[#254336] block">রেজোলিউশন (৯:১৬)</label>
           <div className="grid grid-cols-2 gap-2">
             {([
               { id: '1080', label: '1080 × 1920', hint: 'ফুল এইচডি রিল' },
@@ -216,30 +216,32 @@ export function ExportSheet({
                 onClick={() => setResolution(opt.id)}
                 className={`px-3 py-2.5 rounded-xl border text-left transition-colors ${
                   resolution === opt.id
-                    ? 'bg-[#D9D28B]/18 border-[#D9D28B]'
-                    : 'bg-[#1b3128] border-[#365d4c] hover:border-[#D9D28B]/50'
+                    ? 'bg-[#D9D28B]/26 border-[#254336]/40 shadow-2xs'
+                    : 'bg-[#FAF9F4] border-[#254336]/12 hover:bg-[#D9D28B]/14 hover:border-[#254336]/30'
                 }`}
               >
-                <div className={`text-xs font-semibold font-mono-time ${resolution === opt.id ? 'text-[#D9D28B]' : 'text-[#F7F5E8]'}`}>
+                <div className={`text-xs font-bold font-mono-time ${resolution === opt.id ? 'text-[#254336]' : 'text-[#162920]'}`}>
                   {opt.label}
                 </div>
-                <div className="text-xs text-[#F7F5E8]/70 mt-0.5">{opt.hint}</div>
+                <div className="text-xs text-[#162920]/60 mt-0.5">{opt.hint}</div>
               </button>
             ))}
           </div>
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-semibold text-[#F7F5E8] block">ফ্রেম রেট</label>
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#1b3128] border border-[#365d4c]">
+          <label className="text-sm font-semibold text-[#254336] block">ফ্রেম রেট</label>
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#FAF9F4] border border-[#254336]/12">
             {([30, 24] as const).map((rate) => (
               <button
                 key={rate}
                 type="button"
                 disabled={isExporting}
                 onClick={() => setFps(rate)}
-                className={`h-9 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-                  fps === rate ? 'bg-[#D9D28B] text-[#254336] font-bold' : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8]'
+                className={`h-9 rounded-lg text-xs transition-colors whitespace-nowrap ${
+                  fps === rate
+                    ? 'bg-[#254336] text-[#F7F5E8] font-bold shadow-2xs'
+                    : 'text-[#162920]/75 hover:text-[#254336] hover:bg-[#D9D28B]/18 font-medium'
                 }`}
               >
                 {rate} fps {rate === 24 ? '(সিনেমাটিক)' : '(মসৃণ)'}
@@ -250,8 +252,8 @@ export function ExportSheet({
 
         <div className="flex items-center justify-between text-xs pt-1 gap-2">
           <div>
-            <div className="text-[#F7F5E8] font-medium">এনকোডিং ইঞ্জিন</div>
-            <div className="text-xs text-[#F7F5E8]/60 mt-0.5">
+            <div className="text-[#162920] font-semibold">এনকোডিং ইঞ্জিন</div>
+            <div className="text-xs text-[#162920]/60 mt-0.5">
               {caps.hasWebCodecs && !useFallback
                 ? 'mp4-muxer + WebCodecs (H.264 / AAC)'
                 : 'MediaRecorder ফলব্যাক (রিয়েল-টাইম)'}
@@ -262,7 +264,7 @@ export function ExportSheet({
               type="button"
               disabled={isExporting}
               onClick={() => setUseFallback(!useFallback)}
-              className="text-xs font-medium text-[#D9D28B] hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-[#254336] hover:underline whitespace-nowrap"
             >
               {useFallback ? 'WebCodecs নিন' : 'ফলব্যাক নিন'}
             </button>
@@ -272,25 +274,25 @@ export function ExportSheet({
 
       {/* Live Export Progress */}
       {isExporting && progress && (
-        <div className="p-4 rounded-2xl bg-[#1b3128] border border-[#365d4c] space-y-3">
+        <div className="p-4 rounded-2xl bg-[#FAF9F4] border border-[#254336]/15 space-y-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-[#F7F5E8] truncate">{progress.phase}</span>
-            <span className="font-mono-time text-[#D9D28B] font-semibold shrink-0 ml-2">
+            <span className="font-medium text-[#162920] truncate">{progress.phase}</span>
+            <span className="font-mono-time text-[#254336] font-bold shrink-0 ml-2">
               {progress.percent}%
             </span>
           </div>
-          <div className="w-full h-2 rounded-full bg-[#254336] overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-[#254336]/14 overflow-hidden">
             <div
-              className="h-full bg-[#D9D28B] transition-all duration-150"
+              className="h-full bg-[#254336] transition-all duration-150"
               style={{ width: `${Math.max(2, progress.percent)}%` }}
             />
           </div>
-          <div className="flex items-center justify-between text-xs text-[#F7F5E8]/70">
+          <div className="flex items-center justify-between text-xs text-[#162920]/65">
             <span>{progress.engine}</span>
             <button
               type="button"
               onClick={handleCancel}
-              className="text-red-300 hover:text-red-200 font-medium flex items-center gap-1"
+              className="text-red-600 hover:text-red-700 font-semibold flex items-center gap-1"
             >
               <X className="w-3.5 h-3.5" />
               বাতিল করুন
@@ -301,12 +303,12 @@ export function ExportSheet({
 
       {/* Error Message with Retry */}
       {errorMsg && !isExporting && (
-        <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-400/35 flex items-center justify-between gap-3 text-xs text-red-100">
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between gap-3 text-xs text-red-700">
           <span className="leading-relaxed">{errorMsg}</span>
           <button
             type="button"
             onClick={handleStartExport}
-            className="px-2.5 h-8 rounded-lg bg-red-500/25 hover:bg-red-500/35 text-red-50 font-semibold flex items-center gap-1 shrink-0 whitespace-nowrap"
+            className="px-2.5 h-8 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 font-semibold flex items-center gap-1 shrink-0 whitespace-nowrap"
           >
             <RotateCcw className="w-3 h-3" />
             আবার চেষ্টা
@@ -316,18 +318,18 @@ export function ExportSheet({
 
       {/* Completed Result */}
       {lastResult && !isExporting && (
-        <div className="p-4 rounded-2xl bg-[#D9D28B]/14 border border-[#D9D28B]/40 space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#D9D28B]">
+        <div className="p-4 rounded-2xl bg-[#D9D28B]/24 border border-[#254336]/25 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#254336]">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             এক্সপোর্ট সম্পন্ন ({lastResult.sizeMb} MB)
           </div>
-          <p className="text-xs text-[#F7F5E8]/75">{lastResult.engine}</p>
+          <p className="text-xs text-[#162920]/70">{lastResult.engine}</p>
           <button
             type="button"
             onClick={() => triggerBlobDownload(lastResult.blob, lastResult.filename)}
-            className="w-full h-10 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] text-[#254336] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+            className="w-full h-10 rounded-xl bg-[#254336] hover:bg-[#1b3128] text-[#F7F5E8] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 text-[#D9D28B]" />
             আবার ডাউনলোড করুন
           </button>
         </div>
@@ -339,9 +341,9 @@ export function ExportSheet({
           type="button"
           onClick={handleStartExport}
           disabled={isExporting || (!caps.hasWebCodecs && !caps.hasMediaRecorder)}
-          className="w-full h-12 rounded-xl bg-[#D9D28B] hover:bg-[#e5dfa0] active:scale-[0.98] disabled:opacity-45 text-[#254336] font-bold text-sm flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F5E8] transition-all shadow-lg"
+          className="w-full h-12 rounded-xl bg-[#254336] hover:bg-[#1b3128] active:scale-[0.98] disabled:opacity-45 text-[#F7F5E8] font-bold text-sm flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-all shadow-sm"
         >
-          <Film className="w-4 h-4" />
+          <Film className="w-4 h-4 text-[#D9D28B]" />
           {isExporting ? 'ভিডিও এক্সপোর্ট হচ্ছে…' : 'MP4 এক্সপোর্ট করুন'}
         </button>
 
@@ -349,9 +351,9 @@ export function ExportSheet({
           type="button"
           onClick={handleExportPng}
           disabled={pngBusy || isExporting}
-          className="w-full h-11 rounded-xl bg-[#1b3128] hover:bg-[#162921] border border-[#D9D28B]/35 text-[#F7F5E8] font-medium text-xs flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-colors"
+          className="w-full h-11 rounded-xl bg-[#FAF9F4] hover:bg-[#D9D28B]/20 border border-[#254336]/18 text-[#254336] font-semibold text-xs flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#254336] transition-colors"
         >
-          <ImageDown className="w-4 h-4 text-[#D9D28B]" />
+          <ImageDown className="w-4 h-4 text-[#254336]" />
           {pngBusy ? 'PNG সেভ হচ্ছে…' : 'বর্তমান ফ্রেম PNG কার্ড হিসেবে সেভ করুন'}
         </button>
       </div>

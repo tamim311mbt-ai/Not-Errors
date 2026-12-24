@@ -52,20 +52,20 @@ export function SettingsSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#0f1d17]/75 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#162920]/40 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[480px] max-h-[85dvh] bg-[#254336] border-t md:border border-[#365d4c] rounded-t-3xl md:rounded-2xl flex flex-col overflow-hidden shadow-2xl"
+        className="w-full max-w-[480px] max-h-[85dvh] bg-[#FFFFFF] border-t md:border border-[#254336]/15 rounded-t-3xl md:rounded-2xl flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#365d4c]">
-          <h2 className="text-base font-bold text-[#F7F5E8]">স্টুডিও সেটিংস</h2>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#254336]/10 bg-[#FAF9F4]/60">
+          <h2 className="text-base font-bold text-[#254336]">স্টুডিও সেটিংস</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="সেটিংস বন্ধ করুন"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[#F7F5E8]/70 hover:text-[#D9D28B] hover:bg-[#1b3128] transition-colors"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-[#162920]/60 hover:text-[#254336] hover:bg-[#D9D28B]/24 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -76,8 +76,8 @@ export function SettingsSheet({
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-[#F7F5E8]">অ্যাডমিন পিন লক</h3>
-                <p className="text-xs text-[#F7F5E8]/70 mt-0.5 leading-relaxed">
+                <h3 className="text-sm font-semibold text-[#254336]">অ্যাডমিন পিন লক</h3>
+                <p className="text-xs text-[#162920]/60 mt-0.5 leading-relaxed">
                   সুবিধার জন্য ব্রাউজারে (localStorage) রাখা সাধারণ UI লক — সার্ভার অথেনটিকেশন নয়।
                 </p>
               </div>
@@ -86,8 +86,8 @@ export function SettingsSheet({
                 onClick={() => onTogglePinEnabled(!pinEnabled)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                   pinEnabled
-                    ? 'bg-[#D9D28B] text-[#254336]'
-                    : 'bg-[#1b3128] text-[#F7F5E8]/75 border border-[#365d4c] hover:text-[#F7F5E8]'
+                    ? 'bg-[#254336] text-[#F7F5E8]'
+                    : 'bg-[#FAF9F4] text-[#162920]/70 border border-[#254336]/15 hover:text-[#254336]'
                 }`}
               >
                 {pinEnabled ? 'চালু' : 'বন্ধ'}
@@ -102,17 +102,17 @@ export function SettingsSheet({
                 placeholder="নতুন ৪–৬ সংখ্যার পিন"
                 value={newPin}
                 onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
-                className="flex-1 h-10 px-3 rounded-xl bg-[#1b3128] border border-[#365d4c] text-sm text-[#F7F5E8] placeholder:text-[#F7F5E8]/45 focus:outline-none focus:border-[#D9D28B]"
+                className="flex-1 h-10 px-3 rounded-xl bg-[#FAF9F4] border border-[#254336]/15 text-sm text-[#162920] placeholder:text-[#162920]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#254336]"
               />
               <button
                 type="button"
                 onClick={handleSavePin}
-                className="h-10 px-4 rounded-xl bg-[#1b3128] hover:bg-[#162921] border border-[#D9D28B]/40 text-xs font-semibold text-[#D9D28B] whitespace-nowrap transition-colors"
+                className="h-10 px-4 rounded-xl bg-[#D9D28B]/28 hover:bg-[#D9D28B]/45 border border-[#254336]/20 text-xs font-bold text-[#254336] whitespace-nowrap transition-colors"
               >
                 সংরক্ষণ করুন
               </button>
             </div>
-            {pinMsg && <p className="text-xs text-[#D9D28B]">{pinMsg}</p>}
+            {pinMsg && <p className="text-xs text-[#254336] font-medium">{pinMsg}</p>}
 
             {pinEnabled && (
               <button
@@ -121,27 +121,27 @@ export function SettingsSheet({
                   onClose();
                   onLockNow();
                 }}
-                className="w-full h-10 rounded-xl border border-[#365d4c] bg-[#1b3128] hover:bg-[#162921] text-xs font-medium text-[#F7F5E8] flex items-center justify-center gap-2 transition-colors"
+                className="w-full h-10 rounded-xl border border-[#254336]/15 bg-[#FAF9F4] hover:bg-[#D9D28B]/20 text-xs font-semibold text-[#254336] flex items-center justify-center gap-2 transition-colors"
               >
-                <Lock className="w-3.5 h-3.5 text-[#D9D28B]" />
+                <Lock className="w-3.5 h-3.5 text-[#254336]" />
                 এখনই স্টুডিও লক করুন
               </button>
             )}
           </section>
 
-          <hr className="border-[#365d4c]/80" />
+          <hr className="border-[#254336]/10" />
 
-          {/* Top-right Brand Logo Contrast Toggle (per mode) */}
+          {/* Bottom-center Brand Logo Contrast Toggle (per mode) */}
           <section className="space-y-2.5">
             <div>
-              <h3 className="text-sm font-semibold text-[#F7F5E8]">
+              <h3 className="text-sm font-semibold text-[#254336]">
                 ব্র্যান্ড লোগো ({activeMode === 'card' ? 'কার্ড' : 'ভিডিও'})
               </h3>
-              <p className="text-xs text-[#F7F5E8]/70 mt-0.5 leading-relaxed">
+              <p className="text-xs text-[#162920]/60 mt-0.5 leading-relaxed">
                 অটো মোডে নিচের মাঝখানের ব্যাকগ্রাউন্ডের উজ্জ্বলতা অনুযায়ী স্বয়ংক্রিয়ভাবে মানানসই লোগো বেছে নেয়।
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#1b3128] border border-[#365d4c]">
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#FAF9F4] border border-[#254336]/12">
               {(
                 [
                   { id: 'auto', label: 'অটো' },
@@ -157,8 +157,8 @@ export function SettingsSheet({
                     onClick={() => onChangeLogoMode(opt.id)}
                     className={`h-9 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-[#D9D28B] text-[#162920]'
-                        : 'text-[#F7F5E8]/75 hover:text-[#F7F5E8]'
+                        ? 'bg-[#254336] text-[#F7F5E8] shadow-2xs'
+                        : 'text-[#162920]/70 hover:text-[#254336] hover:bg-[#D9D28B]/18'
                     }`}
                   >
                     {opt.label}
@@ -168,29 +168,29 @@ export function SettingsSheet({
             </div>
           </section>
 
-          <hr className="border-[#365d4c]/80" />
+          <hr className="border-[#254336]/10" />
 
           {/* Local Project Backup */}
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-[#F7F5E8]">প্রজেক্ট ব্যাকআপ</h3>
-            <p className="text-xs text-[#F7F5E8]/70 leading-relaxed">
+            <h3 className="text-sm font-semibold text-[#254336]">প্রজেক্ট ব্যাকআপ</h3>
+            <p className="text-xs text-[#162920]/60 leading-relaxed">
               আপনার স্ক্রিপ্ট, টাইমস্ট্যাম্প, থিম ও ওয়াটারমার্ক JSON ফাইল হিসেবে সংরক্ষণ বা লোড করুন।
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={onExportProjectJson}
-                className="h-11 rounded-xl bg-[#1b3128] hover:bg-[#162921] border border-[#365d4c] text-xs font-medium text-[#F7F5E8] flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                className="h-11 rounded-xl bg-[#FAF9F4] hover:bg-[#D9D28B]/20 border border-[#254336]/15 text-xs font-semibold text-[#254336] flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5 text-[#D9D28B]" />
+                <Download className="w-3.5 h-3.5 text-[#254336]" />
                 JSON সেভ করুন
               </button>
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="h-11 rounded-xl bg-[#1b3128] hover:bg-[#162921] border border-[#365d4c] text-xs font-medium text-[#F7F5E8] flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                className="h-11 rounded-xl bg-[#FAF9F4] hover:bg-[#D9D28B]/20 border border-[#254336]/15 text-xs font-semibold text-[#254336] flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
               >
-                <Upload className="w-3.5 h-3.5 text-[#D9D28B]" />
+                <Upload className="w-3.5 h-3.5 text-[#254336]" />
                 JSON লোড করুন
               </button>
               <input
@@ -207,24 +207,24 @@ export function SettingsSheet({
             </div>
           </section>
 
-          <hr className="border-[#365d4c]/80" />
+          <hr className="border-[#254336]/10" />
 
           {/* Font & Hosting Details */}
-          <section className="space-y-2 text-xs text-[#F7F5E8]/70">
+          <section className="space-y-2 text-xs text-[#162920]/65">
             <div className="flex items-center justify-between">
-              <span className="text-[#F7F5E8] font-medium">বাংলা ফন্ট</span>
-              <span>Anek Bangla · {fontsReady ? 'প্রস্তুত' : 'লোড হচ্ছে'}</span>
+              <span className="text-[#254336] font-semibold">বাংলা ফন্ট</span>
+              <span>Ador Noirrit · Hind Siliguri · {fontsReady ? 'প্রস্তুত' : 'লোড হচ্ছে'}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#F7F5E8] font-medium">GitHub Pages</span>
+              <span className="text-[#254336] font-semibold">GitHub Pages</span>
               <span>রিলেটিভ পাথ (base: './')</span>
             </div>
-            <p className="text-xs text-[#F7F5E8]/55 leading-relaxed pt-1">
-              অফলাইন ফন্ট <code className="text-[#D9D28B]/90">public/fonts/</code> এবং লুপ ভিডিও <code className="text-[#D9D28B]/90">public/loops/</code> ফোল্ডারে রাখতে পারবেন।
+            <p className="text-xs text-[#162920]/50 leading-relaxed pt-1">
+              অফলাইন ফন্ট <code className="text-[#254336] font-medium">public/fonts/</code> এবং লুপ ভিডিও <code className="text-[#254336] font-medium">public/loops/</code> ফোল্ডারে রাখতে পারবেন।
             </p>
           </section>
 
-          <hr className="border-[#365d4c]/80" />
+          <hr className="border-[#254336]/10" />
 
           <button
             type="button"
@@ -232,7 +232,7 @@ export function SettingsSheet({
               onResetWorkspace();
               onClose();
             }}
-            className="w-full h-11 rounded-xl border border-red-400/35 bg-red-500/15 hover:bg-red-500/25 text-xs font-semibold text-red-200 flex items-center justify-center gap-2 transition-colors"
+            className="w-full h-11 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 flex items-center justify-center gap-2 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             স্ক্রিপ্ট ও স্টাইল রিসেট করুন
