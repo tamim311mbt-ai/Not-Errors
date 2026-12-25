@@ -37,6 +37,7 @@ import {
   estimateScriptDuration,
   findActiveCue,
   importTimedCues,
+  isSpeakableCueText,
   parseJsonCues,
   parseScriptLines,
 } from './engine/textParser.js';
@@ -77,13 +78,13 @@ interface DraftState {
   fontScale: number;
   vignetteStrength: number;
   motionIntensity: number;
-  watermarkText: string;
   kickerText: string;
   showProgressLine: boolean;
   kineticMode: string;
   autoKeywords: boolean;
   wordsPerScreen: number;
   currentTime: number;
+  syncOffset: number;
   chunkOffsets: Record<string, number>;
   logoMode: 'auto' | 'light' | 'dark';
 }
@@ -136,13 +137,13 @@ const DEFAULT_VIDEO_DRAFT: DraftState = {
   fontScale: 1,
   vignetteStrength: 0,
   motionIntensity: 1,
-  watermarkText: 'Not Errors',
   kickerText: 'ভাবনার কথা · ০১',
   showProgressLine: true,
   kineticMode: 'auto',
   autoKeywords: true,
   wordsPerScreen: 0,
   currentTime: 0.6,
+  syncOffset: 0,
   chunkOffsets: {},
   logoMode: 'auto',
 };
@@ -163,13 +164,13 @@ const DEFAULT_CARD_DRAFT: DraftState = {
   fontScale: 1.04,
   vignetteStrength: 0,
   motionIntensity: 0,
-  watermarkText: 'Not Errors',
   kickerText: 'আজকের ভাবনা',
   showProgressLine: false,
   kineticMode: 'mask-slide',
   autoKeywords: true,
   wordsPerScreen: 0,
   currentTime: 0,
+  syncOffset: 0,
   chunkOffsets: {},
   logoMode: 'auto',
 };
@@ -188,18 +189,30 @@ function createDefaultWorkspace(): WorkspaceState {
 
 function normalizeDraft(raw: any, fallback: DraftState, mode: WorkspaceMode): DraftState {
   if (!raw || typeof raw !== 'object') return { ...fallback };
+  // Safely discard any legacy author / footer credit fields from older saved drafts
+  const {
+    watermarkText: _ignoredWatermark,
+    authorCredit: _ignoredAuthor,
+    footerCredit: _ignoredFooter,
+    credit: _ignoredCredit,
+    ...restRaw
+  } = raw;
   return {
     ...fallback,
-    ...raw,
-    bgId: normalizeBgForMode(raw.bgId, mode),
-    fontFamily: typeof raw.fontFamily === 'string' && raw.fontFamily.trim() ? raw.fontFamily : 'Anek Bangla',
-    currentTime: typeof raw.currentTime === 'number' && Number.isFinite(raw.currentTime) ? Math.max(0, raw.currentTime) : fallback.currentTime,
-    chunkOffsets: raw.chunkOffsets && typeof raw.chunkOffsets === 'object' ? raw.chunkOffsets : {},
-    tapTimestamps: Array.isArray(raw.tapTimestamps) ? raw.tapTimestamps : [],
-    importedCues: Array.isArray(raw.importedCues) ? raw.importedCues : [],
+    ...restRaw,
+    bgId: normalizeBgForMode(restRaw.bgId, mode),
+    fontFamily: typeof restRaw.fontFamily === 'string' && restRaw.fontFamily.trim() ? restRaw.fontFamily : 'Anek Bangla',
+    currentTime: typeof restRaw.currentTime === 'number' && Number.isFinite(restRaw.currentTime) ? Math.max(0, restRaw.currentTime) : fallback.currentTime,
+    syncOffset:
+      typeof restRaw.syncOffset === 'number' && Number.isFinite(restRaw.syncOffset)
+        ? Number(Math.max(-0.5, Math.min(0.5, restRaw.syncOffset)).toFixed(1))
+        : fallback.syncOffset,
+    chunkOffsets: restRaw.chunkOffsets && typeof restRaw.chunkOffsets === 'object' ? restRaw.chunkOffsets : {},
+    tapTimestamps: Array.isArray(restRaw.tapTimestamps) ? restRaw.tapTimestamps : [],
+    importedCues: Array.isArray(restRaw.importedCues) ? restRaw.importedCues : [],
     logoMode:
-      raw.logoMode === 'light' || raw.logoMode === 'dark' || raw.logoMode === 'auto'
-        ? raw.logoMode
+      restRaw.logoMode === 'light' || restRaw.logoMode === 'dark' || restRaw.logoMode === 'auto'
+        ? restRaw.logoMode
         : 'auto',
   };
 }
@@ -621,10 +634,10 @@ export default function App() {
       fontScale: project.fontScale,
       vignetteStrength: project.vignetteStrength,
       motionIntensity: activeMode === 'card' ? 0 : project.motionIntensity,
-      watermarkText: project.watermarkText,
       kickerText: project.kickerText,
       showProgressLine: activeMode === 'card' ? false : project.showProgressLine,
       kineticMode: project.kineticMode,
+      syncOffset: activeMode === 'video' ? project.syncOffset || 0 : 0,
       logoMode: project.logoMode || 'auto',
     }),
     [activeMode, activeBgId, cues, fallbackStaticCue, totalDuration, project, activeMedia.customImageUrl]
@@ -729,7 +742,8 @@ export default function App() {
     showToast('সম্পূর্ণ ওয়ার্কস্পেস রিসেট হয়েছে');
   };
 
-  const activeCueIndex = useMemo(() => findActiveCue(cues, currentTime).index, [cues, currentTime]);
+  const effectiveCueTime = activeMode === 'video' ? currentTime + (project.syncOffset || 0) : currentTime;
+  const activeCueIndex = useMemo(() => findActiveCue(cues, effectiveCueTime).index, [cues, effectiveCueTime]);
 
   // Upload voiceover audio (.mp3 / .wav) for current mode
   const handleUploadAudio = (file: File) => {
@@ -839,9 +853,15 @@ export default function App() {
 
     if (isPlainTxtScript) {
       if (!trimmed) return 'নির্বাচিত TXT ফাইলটি খালি।';
+      const cleanedTxt = trimmed
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => isSpeakableCueText(l))
+        .join('\n');
+      if (!cleanedTxt) return 'নির্বাচিত TXT ফাইলে কোনো পাঠযোগ্য বাক্য পাওয়া যায়নি।';
       setProject((prev) => ({
         ...prev,
-        script: trimmed,
+        script: cleanedTxt,
         importedCues: [],
         importedFormat: 'none',
         importedFileName: null,
@@ -1452,16 +1472,12 @@ export default function App() {
               <CardEditorPanel
                 kickerText={workspace.drafts.card.kickerText}
                 script={workspace.drafts.card.script}
-                watermarkText={workspace.drafts.card.watermarkText}
                 autoKeywords={workspace.drafts.card.autoKeywords}
                 onChangeKicker={(kickerText) =>
                   updateDraft('card', (p) => ({ ...p, kickerText }))
                 }
                 onChangeScript={(script) =>
                   updateDraft('card', (p) => ({ ...p, script }))
-                }
-                onChangeWatermark={(watermarkText) =>
-                  updateDraft('card', (p) => ({ ...p, watermarkText }))
                 }
                 onToggleAutoKeywords={(autoKeywords) =>
                   updateDraft('card', (p) => ({ ...p, autoKeywords }))
@@ -1495,6 +1511,13 @@ export default function App() {
                 isAnalyzingWaveform={isAnalyzingWaveform}
                 wordsPerScreen={workspace.drafts.video.wordsPerScreen}
                 onChangeWordsPerScreen={handleChangeWordsPerScreen}
+                syncOffset={workspace.drafts.video.syncOffset ?? 0}
+                onChangeSyncOffset={(syncOffset) =>
+                  updateDraft('video', (p) => ({
+                    ...p,
+                    syncOffset: Number(Math.max(-0.5, Math.min(0.5, syncOffset)).toFixed(1)),
+                  }))
+                }
                 isSyncMode={isSyncMode}
                 tapCount={workspace.drafts.video.tapTimestamps.length}
                 tapNextLineText={nextSyncText}
@@ -1512,7 +1535,8 @@ export default function App() {
                 onSnapCueToTime={handleSnapCueToTime}
                 onSeekToCue={(t) => {
                   pause();
-                  handleSeek(t + 0.05);
+                  const offset = workspace.drafts.video.syncOffset || 0;
+                  handleSeek(Math.max(0, t - offset + 0.05));
                 }}
                 onSeek={handleSeek}
               />
@@ -1536,7 +1560,6 @@ export default function App() {
                 fontScale={project.fontScale}
                 vignetteStrength={project.vignetteStrength}
                 motionIntensity={project.motionIntensity}
-                watermarkText={project.watermarkText}
                 kickerText={project.kickerText}
                 showProgressLine={project.showProgressLine}
                 kineticMode={project.kineticMode}
@@ -1573,9 +1596,6 @@ export default function App() {
                 }
                 onChangeMotionIntensity={(motionIntensity) =>
                   setProject((p) => ({ ...p, motionIntensity }))
-                }
-                onChangeWatermark={(watermarkText) =>
-                  setProject((p) => ({ ...p, watermarkText }))
                 }
                 onChangeKicker={(kickerText) => setProject((p) => ({ ...p, kickerText }))}
                 onToggleProgressLine={(showProgressLine) =>

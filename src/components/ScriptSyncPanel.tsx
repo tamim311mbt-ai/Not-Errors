@@ -44,6 +44,8 @@ interface ScriptSyncPanelProps {
   isAnalyzingWaveform: boolean;
   wordsPerScreen: number;
   onChangeWordsPerScreen: (count: number) => void;
+  syncOffset: number;
+  onChangeSyncOffset: (offset: number) => void;
   isSyncMode: boolean;
   tapCount: number;
   tapNextLineText?: string;
@@ -81,6 +83,8 @@ export function ScriptSyncPanel({
   isAnalyzingWaveform,
   wordsPerScreen,
   onChangeWordsPerScreen,
+  syncOffset,
+  onChangeSyncOffset,
   isSyncMode,
   tapCount,
   tapNextLineText,
@@ -380,6 +384,67 @@ export function ScriptSyncPanel({
               </button>
             );
           })}
+        </div>
+      </section>
+
+      {/* Global Per-Draft Sync Offset (-0.5s to +0.5s, 0.1s steps) */}
+      <section className="p-3 rounded-2xl bg-[#FAF9F4] border border-[#254336]/12 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-semibold text-[#254336]">সিঙ্ক অফসেট (ভয়েস ও লেখা)</h3>
+            <p className="text-[11px] text-[#162920]/60 mt-0.5">
+              {syncOffset > 0
+                ? `লেখা ${syncOffset.toFixed(1)} সে. আগে আসবে`
+                : syncOffset < 0
+                ? `লেখা ${Math.abs(syncOffset).toFixed(1)} সে. পরে আসবে`
+                : 'ভয়েস ও লেখা একসাথে (০.০ সে.)'}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {syncOffset !== 0 && (
+              <button
+                type="button"
+                onClick={() => onChangeSyncOffset(0)}
+                className="px-2 h-7 rounded-lg bg-[#D9D28B]/30 hover:bg-[#D9D28B]/45 text-[11px] font-semibold text-[#254336] transition-colors whitespace-nowrap"
+              >
+                রিসেট
+              </button>
+            )}
+            <span className="px-2 py-1 rounded-lg bg-[#FFFFFF] border border-[#254336]/15 text-xs font-mono-time font-bold text-[#254336]">
+              {syncOffset > 0 ? `+${syncOffset.toFixed(1)}s` : `${syncOffset.toFixed(1)}s`}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onChangeSyncOffset(Math.max(-0.5, Number((syncOffset - 0.1).toFixed(1))))}
+            disabled={syncOffset <= -0.5}
+            aria-label="০.১ সেকেন্ড পিছিয়ে দিন"
+            className="w-8 h-8 rounded-lg bg-[#FFFFFF] hover:bg-[#D9D28B]/20 border border-[#254336]/15 disabled:opacity-35 text-[#254336] flex items-center justify-center shrink-0 transition-colors"
+          >
+            <Minus className="w-3.5 h-3.5" />
+          </button>
+          <input
+            type="range"
+            min={-0.5}
+            max={0.5}
+            step={0.1}
+            value={syncOffset}
+            onChange={(e) => onChangeSyncOffset(Number(e.target.value))}
+            aria-label="সিঙ্ক অফসেট"
+            className="studio-range flex-1"
+          />
+          <button
+            type="button"
+            onClick={() => onChangeSyncOffset(Math.min(0.5, Number((syncOffset + 0.1).toFixed(1))))}
+            disabled={syncOffset >= 0.5}
+            aria-label="০.১ সেকেন্ড এগিয়ে দিন"
+            className="w-8 h-8 rounded-lg bg-[#FFFFFF] hover:bg-[#D9D28B]/20 border border-[#254336]/15 disabled:opacity-35 text-[#254336] flex items-center justify-center shrink-0 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
         </div>
       </section>
 

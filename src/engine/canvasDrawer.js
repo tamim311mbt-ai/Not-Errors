@@ -13,7 +13,7 @@
  *       c) highlight-sweep — animated pill/marker/box expands left-to-right behind key words
  *       d) split-size      — small supporting words (52px) + oversized bold emphasis (96px+)
  *     Alternates layout alignment across scenes: centered, stack, offset-split
- *  5. Brand watermark (clean unboxed subtle typography)
+ *  5. Bottom-center auto-contrast brand logo (dark/gold based on sampled luminance)
  */
 
 import { resolveAssetUrl } from './assetUrl.js';
@@ -1322,8 +1322,15 @@ export function renderFrame(ctx, width, height, time, options) {
   ctx.save();
   ctx.clearRect(0, 0, width, height);
 
-  // Strictly locate active cue where `time >= cue.start && time < cue.end`
-  const matched = findActiveCue(options.cues, time);
+  // Apply per-draft sync offset (`effectiveTime = currentTime + syncOffset`) strictly for Video cue lookup
+  const syncOffset =
+    !options.isStaticCard && typeof options.syncOffset === 'number' && Number.isFinite(options.syncOffset)
+      ? options.syncOffset
+      : 0;
+  const effectiveTime = time + syncOffset;
+
+  // Strictly locate active cue where `effectiveTime >= cue.start && effectiveTime < cue.end`
+  const matched = findActiveCue(options.cues, effectiveTime);
   const hasStrictMatch = Boolean(
     matched.cue &&
       typeof matched.cue.start === 'number' &&
@@ -1331,8 +1338,8 @@ export function renderFrame(ctx, width, height, time, options) {
       Number.isFinite(matched.cue.start) &&
       Number.isFinite(matched.cue.end) &&
       matched.cue.end > matched.cue.start &&
-      time >= matched.cue.start &&
-      time < matched.cue.end
+      effectiveTime >= matched.cue.start &&
+      effectiveTime < matched.cue.end
   );
 
   // Video mode NEVER falls back to untimed cues.
@@ -1394,10 +1401,10 @@ export function renderFrame(ctx, width, height, time, options) {
         ? 'stack'
         : 'centered';
 
-    const smoothInDur = 0.22;
+    const smoothInDur = 0.095;
     const enterDuration = options.isStaticCard ? 0.01 : smoothInDur;
-    const exitDuration = Math.min(0.22, Math.max(0.14, targetDuration * 0.14));
-    const exitStart = Math.max(enterDuration + 0.12, targetDuration - exitDuration);
+    const exitDuration = Math.min(0.14, Math.max(0.09, targetDuration * 0.12));
+    const exitStart = Math.max(enterDuration + 0.06, targetDuration - exitDuration);
     const exitP =
       options.isStaticCard || isOutgoing
         ? 0
@@ -1474,8 +1481,8 @@ export function renderFrame(ctx, width, height, time, options) {
     const sideMargin = width * 0.11;
 
     rows.forEach((row, rowIdx) => {
-      const rowDelay = options.isStaticCard || isOutgoing ? 0 : rowIdx * 0.03;
-      const rowExitShift = smoothExit * -8 * scale;
+      const rowDelay = options.isStaticCard || isOutgoing ? 0 : Math.min(0.024, rowIdx * 0.012);
+      const rowExitShift = smoothExit * -7 * scale;
       const rowY = runningY + rowExitShift;
       runningY += row.rowHeight;
 
@@ -1515,30 +1522,30 @@ export function renderFrame(ctx, width, height, time, options) {
           ? cueMasterAlpha
           : clamp01(lineSlideP) * cueMasterAlpha;
 
-      // Subtle, unified 6–10px vertical drift + soft scale settle (no harsh jumps or hard cuts)
+      // Brisk ~95ms fade-in + subtle 6px vertical settle so audio never leads the subtitle
       const tokenTransforms = positioned.map((tk, tkIdx) => {
         if (options.isStaticCard || isOutgoing) {
           return { tx: 0, ty: 0, s: 1, tkAlpha: 1, blurPx: 0 };
         }
-        const tokenDelay = rowDelay + tkIdx * 0.015;
-        const tkRaw = progressBetween(targetLocalTime, tokenDelay, tokenDelay + 0.22);
+        const tokenDelay = rowDelay + Math.min(0.02, tkIdx * 0.005);
+        const tkRaw = progressBetween(targetLocalTime, tokenDelay, tokenDelay + 0.095);
         const eased = getEasing('aeSmooth')(tkRaw);
-        const ty = (1 - eased) * 9 * scale;
+        const ty = (1 - eased) * 6 * scale;
         let s = 1;
         if (activePreset === 'punch-scale' && tk.highlight) {
-          s = lerp(1.06, 1.0, eased);
-        } else if (activePreset === 'split-size' && tk.highlight) {
           s = lerp(1.05, 1.0, eased);
+        } else if (activePreset === 'split-size' && tk.highlight) {
+          s = lerp(1.04, 1.0, eased);
         } else if (activePreset === 'highlight-sweep') {
-          s = lerp(0.98, 1.0, eased);
+          s = lerp(0.985, 1.0, eased);
         }
-        return { tx: 0, ty, s, tkAlpha: lerp(0.35, 1, eased), blurPx: 0 };
+        return { tx: 0, ty, s, tkAlpha: lerp(0.55, 1, eased), blurPx: 0 };
       });
 
       ctx.save();
       ctx.globalAlpha = lineAlpha;
 
-      // Highlight pill lerp & soft fade over ~200ms
+      // Highlight pill lerp & crisp reveal over ~110ms
       const runs = buildHighlightRuns(positioned);
       const drawFilledBehind =
         activePreset === 'highlight-sweep' ||
@@ -1557,8 +1564,8 @@ export function renderFrame(ctx, width, height, time, options) {
       /** @type {Record<number, { tx: number, ty: number, s: number, tkAlpha: number, blurPx: number, cx: number, cy: number }>} */
       const runTransformByTokenIdx = {};
       runs.forEach((run, runIdx) => {
-        const hlStart = rowDelay + 0.02 + runIdx * 0.035;
-        const hlDur = 0.21;
+        const hlStart = rowDelay + Math.min(0.015, runIdx * 0.01);
+        const hlDur = 0.11;
         const hlRaw =
           options.isStaticCard || isOutgoing
             ? 1
@@ -1675,9 +1682,9 @@ export function renderFrame(ctx, width, height, time, options) {
     ctx.restore();
   };
 
-  // Video mode renders text ONLY on strict timestamp match, with silky outgoing cross-fade
+  // Video mode renders text ONLY on strict timestamp match, with fast outgoing cross-fade
   if (hasStrictActiveCue && cue) {
-    if (!options.isStaticCard && hasStrictMatch && cueIndex > 0 && localTime < 0.2) {
+    if (!options.isStaticCard && hasStrictMatch && cueIndex > 0 && localTime < 0.12) {
       const prevCue = options.cues[cueIndex - 1];
       if (
         prevCue &&
@@ -1685,9 +1692,9 @@ export function renderFrame(ctx, width, height, time, options) {
         cue.start - prevCue.end <= 0.45 &&
         prevCue.tokens?.length
       ) {
-        const outProgress = clamp01(localTime / 0.2);
-        const outAlpha = (1 - getEasing('aeSmooth')(outProgress)) * 0.52;
-        const outDrift = -outProgress * 8 * scale;
+        const outProgress = clamp01(localTime / 0.12);
+        const outAlpha = (1 - getEasing('aeSmooth')(outProgress)) * 0.42;
+        const outDrift = -outProgress * 7 * scale;
         drawCueBlock(
           prevCue,
           cueIndex - 1,
@@ -1737,7 +1744,7 @@ export function renderFrame(ctx, width, height, time, options) {
   }
 
   // Layer 5: Automatic bottom-center brand logo (both 1:1 Card & 9:16 Video modes)
-  const logoResult = drawBottomCenterBrandLogo(
+  drawBottomCenterBrandLogo(
     ctx,
     width,
     height,
@@ -1746,39 +1753,6 @@ export function renderFrame(ctx, width, height, time, options) {
     isLightBg,
     scale
   );
-
-  // Layer 6: Optional custom credit/watermark (suppresses duplicate "Not Errors" text when logo is drawn)
-  const watermark = (options.watermarkText || '').trim();
-  const isDefaultBrandName = watermark.toLowerCase() === 'not errors';
-  if (watermark && !(logoResult.rendered && isDefaultBrandName)) {
-    const isSquareFrame = Math.abs(width - height) <= width * 0.1;
-    const useLightBottomInk = !logoResult.useLightBgVariant;
-    const watermarkY = logoResult.rendered
-      ? isSquareFrame
-        ? logoResult.logoTopY - 26 * scale
-        : options.showProgressLine !== false && options.totalDuration > 0 && !options.isStaticCard
-        ? height - 188 * scale
-        : logoResult.logoTopY - 28 * scale
-      : height - (isSquareFrame ? 74 : 108) * scale;
-
-    ctx.save();
-    ctx.globalAlpha = useLightBottomInk ? 0.92 : 0.85;
-    ctx.font = makeFont(600, (logoResult.rendered ? 23 : isSquareFrame ? 28 : 30) * scale, theme.fontFamily);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = useLightBottomInk
-      ? '#D9D28B'
-      : options.accentColor || (isLightBg ? '#254336' : '#D9D28B');
-    if (isLightBg) {
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetY = 0;
-    } else {
-      ctx.shadowColor = 'rgba(0,0,0,0.45)';
-      ctx.shadowBlur = 12 * scale;
-    }
-    ctx.fillText(watermark, width / 2, watermarkY);
-    ctx.restore();
-  }
 
   ctx.restore();
 }

@@ -150,6 +150,21 @@ export function applyAutoKeywords(tokens) {
 }
 
 /**
+ * Check whether cue text contains any real letter or digit after trimming
+ * Bengali/English punctuation (`।`, `.`, `,`, `!`, `?`, quotes, dashes, `*`) and whitespace.
+ * Ensures standalone punctuation such as `।` never renders as a cue.
+ * @param {string | null | undefined} text
+ * @returns {boolean}
+ */
+export function isSpeakableCueText(text) {
+  const stripped = String(text || '')
+    .replace(/[\s।॥.,!?;:'"“”‘’`()*[\]{}—–\-_…/\\]+/g, '')
+    .trim();
+  if (!stripped) return false;
+  return /[\p{L}\p{N}]/u.test(stripped);
+}
+
+/**
  * Parse a full multi-line script into raw untimed cue objects.
  * Timestamps stay `null` until explicitly assigned via SRT/JSON import,
  * per-line Tap-to-Sync, or an explicit Auto Split action.
@@ -161,7 +176,7 @@ export function parseScriptLines(script, autoKeywords = true) {
   const lines = String(script || '')
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter(Boolean);
+    .filter((l) => isSpeakableCueText(l));
 
   return lines.map((line, i) => {
     const rawTokens = parseLineTokens(line);
@@ -275,7 +290,7 @@ export function parseSrtCues(srtContent, autoKeywords = true) {
     const end = parseTimestampToSeconds(rawEnd);
     const text = lines.slice(timeLineIdx + 1).join(' ').trim();
 
-    if (start === null || end === null || end <= start || !text) continue;
+    if (start === null || end === null || end <= start || !isSpeakableCueText(text)) continue;
     result.push(buildTimedCue({ id: idCandidate, start, end, text }, result.length, autoKeywords));
   }
 
@@ -315,7 +330,7 @@ export function parseJsonCues(jsonInput, autoKeywords = true) {
     const start = parseTimestampToSeconds(item.start);
     const end = parseTimestampToSeconds(item.end);
     const text = String(item.text ?? item.rawText ?? item.plainText ?? '').trim();
-    if (start === null || end === null || end <= start || !text) continue;
+    if (start === null || end === null || end <= start || !isSpeakableCueText(text)) continue;
     result.push(buildTimedCue({ id: item.id ?? i + 1, start, end, text }, result.length, autoKeywords));
   }
 
@@ -512,11 +527,30 @@ export function chunkCuesByWords(cues, wordsPerScreen = 0, autoKeywords = true) 
   for (let parentIdx = 0; parentIdx < cues.length; parentIdx++) {
     const parent = cues[parentIdx];
     const srcTokens = Array.isArray(parent.tokens) ? parent.tokens : [];
-    if (!srcTokens.length) continue;
+    if (!srcTokens.length || !isSpeakableCueText(parent.plainText)) continue;
 
-    if (srcTokens.length <= limit) {
+    // Attach standalone punctuation tokens (e.g., space-separated "।") to adjacent words so they never form a solo cue
+    const mergedTokens = [];
+    for (const tok of srcTokens) {
+      if (!isSpeakableCueText(tok.text)) {
+        if (mergedTokens.length > 0) {
+          const prev = mergedTokens[mergedTokens.length - 1];
+          mergedTokens[mergedTokens.length - 1] = {
+            ...prev,
+            text: `${prev.text}${tok.text}`,
+          };
+        }
+      } else {
+        mergedTokens.push(tok);
+      }
+    }
+    if (!mergedTokens.length) continue;
+
+    if (mergedTokens.length <= limit) {
       result.push({
         ...parent,
+        tokens: mergedTokens,
+        plainText: mergedTokens.map((t) => t.text).join(' '),
         parentId: parent.id,
         parentIndex: parentIdx,
         subIndex: 0,
@@ -526,8 +560,8 @@ export function chunkCuesByWords(cues, wordsPerScreen = 0, autoKeywords = true) 
     }
 
     const groups = [];
-    for (let i = 0; i < srcTokens.length; i += limit) {
-      groups.push(srcTokens.slice(i, i + limit));
+    for (let i = 0; i < mergedTokens.length; i += limit) {
+      groups.push(mergedTokens.slice(i, i + limit));
     }
 
     const hasValidRange =

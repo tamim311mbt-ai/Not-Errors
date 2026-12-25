@@ -20,7 +20,6 @@ interface StylePanelProps {
   fontScale: number;
   vignetteStrength: number;
   motionIntensity: number;
-  watermarkText: string;
   kickerText: string;
   showProgressLine: boolean;
   kineticMode: string;
@@ -36,7 +35,6 @@ interface StylePanelProps {
   onChangeFontScale: (v: number) => void;
   onChangeVignette: (v: number) => void;
   onChangeMotionIntensity: (v: number) => void;
-  onChangeWatermark: (v: string) => void;
   onChangeKicker: (v: string) => void;
   onToggleProgressLine: (v: boolean) => void;
   onSelectKineticMode: (mode: string) => void;
@@ -59,7 +57,6 @@ export function StylePanel({
   fontScale,
   vignetteStrength,
   motionIntensity,
-  watermarkText,
   kickerText,
   showProgressLine,
   kineticMode,
@@ -75,7 +72,6 @@ export function StylePanel({
   onChangeFontScale,
   onChangeVignette,
   onChangeMotionIntensity,
-  onChangeWatermark,
   onChangeKicker,
   onToggleProgressLine,
   onSelectKineticMode,
@@ -586,20 +582,10 @@ export function StylePanel({
         </div>
       </section>
 
-      {/* Watermark & Kicker */}
+      {/* Kicker & Logo Contrast */}
       <section className="space-y-3 pb-2">
         <h3 className="text-sm font-semibold text-[#254336]">ব্র্যান্ডিং</h3>
         <div className="space-y-2.5">
-          <div>
-            <label className="text-xs text-[#162920]/70 block mb-1">ব্র্যান্ড ওয়াটারমার্ক</label>
-            <input
-              type="text"
-              value={watermarkText}
-              onChange={(e) => onChangeWatermark(e.target.value)}
-              placeholder="Not Errors"
-              className="w-full h-10 px-3 rounded-xl bg-[#FAF9F4] border border-[#254336]/15 text-sm text-[#162920] placeholder:text-[#162920]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#254336]"
-            />
-          </div>
           <div>
             <label className="text-xs text-[#162920]/70 block mb-1">ঐচ্ছিক শিরোনাম (লেখার উপরে)</label>
             <input

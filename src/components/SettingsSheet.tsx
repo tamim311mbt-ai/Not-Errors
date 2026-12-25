@@ -174,7 +174,7 @@ export function SettingsSheet({
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-[#254336]">প্রজেক্ট ব্যাকআপ</h3>
             <p className="text-xs text-[#162920]/60 leading-relaxed">
-              আপনার স্ক্রিপ্ট, টাইমস্ট্যাম্প, থিম ও ওয়াটারমার্ক JSON ফাইল হিসেবে সংরক্ষণ বা লোড করুন।
+              আপনার স্ক্রিপ্ট, টাইমস্ট্যাম্প ও থিম JSON ফাইল হিসেবে সংরক্ষণ বা লোড করুন।
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <button

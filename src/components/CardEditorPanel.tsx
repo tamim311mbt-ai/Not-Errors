@@ -5,11 +5,9 @@ import { parseLineTokens } from '../engine/textParser.js';
 interface CardEditorPanelProps {
   kickerText: string;
   script: string;
-  watermarkText: string;
   autoKeywords: boolean;
   onChangeKicker: (v: string) => void;
   onChangeScript: (v: string) => void;
-  onChangeWatermark: (v: string) => void;
   onToggleAutoKeywords: (v: boolean) => void;
   onQuickPng: () => void;
 }
@@ -61,11 +59,9 @@ function clearAllHighlights(script: string): string {
 export function CardEditorPanel({
   kickerText,
   script,
-  watermarkText,
   autoKeywords,
   onChangeKicker,
   onChangeScript,
-  onChangeWatermark,
   onToggleAutoKeywords,
   onQuickPng,
 }: CardEditorPanelProps) {
@@ -216,24 +212,6 @@ export function CardEditorPanel({
             ))}
           </div>
         )}
-      </section>
-
-      {/* Author / Footer Credit */}
-      <section className="space-y-2 pb-2">
-        <label htmlFor="card-author-input" className="text-sm font-semibold text-[#254336] block">
-          লেখক / ফুটার ক্রেডিট
-        </label>
-        <input
-          id="card-author-input"
-          type="text"
-          value={watermarkText}
-          onChange={(e) => onChangeWatermark(e.target.value)}
-          placeholder="যেমন: Not Errors"
-          className="w-full h-11 px-3.5 rounded-xl bg-[#FAF9F4] border border-[#254336]/15 text-sm text-[#162920] placeholder:text-[#162920]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#254336] transition-colors"
-        />
-        <p className="text-xs text-[#162920]/55">
-          কার্ডের নিচে লেখকের নাম বা ব্র্যান্ড ক্রেডিট হিসেবে দেখাবে।
-        </p>
       </section>
     </div>
   );
