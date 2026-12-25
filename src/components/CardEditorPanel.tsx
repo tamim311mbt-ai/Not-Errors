@@ -3,10 +3,8 @@ import { ImageDown, Sparkles, Eraser } from 'lucide-react';
 import { parseLineTokens } from '../engine/textParser.js';
 
 interface CardEditorPanelProps {
-  kickerText: string;
   script: string;
   autoKeywords: boolean;
-  onChangeKicker: (v: string) => void;
   onChangeScript: (v: string) => void;
   onToggleAutoKeywords: (v: boolean) => void;
   onQuickPng: () => void;
@@ -57,10 +55,8 @@ function clearAllHighlights(script: string): string {
 }
 
 export function CardEditorPanel({
-  kickerText,
   script,
   autoKeywords,
-  onChangeKicker,
   onChangeScript,
   onToggleAutoKeywords,
   onQuickPng,
@@ -108,24 +104,6 @@ export function CardEditorPanel({
           PNG সেভ
         </button>
       </div>
-
-      {/* Badge / Heading */}
-      <section className="space-y-2">
-        <label htmlFor="card-badge-input" className="text-sm font-semibold text-[#157A7A] block">
-          ব্যাচ / শিরোনাম
-        </label>
-        <input
-          id="card-badge-input"
-          type="text"
-          value={kickerText}
-          onChange={(e) => onChangeKicker(e.target.value)}
-          placeholder="যেমন: আজকের ভাবনা"
-          className="w-full h-11 px-3.5 rounded-xl bg-[#F4F9F9] border border-[#157A7A]/15 text-sm text-[#0F2929] placeholder:text-[#0F2929]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#157A7A] transition-colors"
-        />
-        <p className="text-xs text-[#0F2929]/55">
-          কার্ডের মূল লেখার উপরে ছোট শিরোনাম হিসেবে দেখাবে (ফাঁকা রাখলে লুকানো থাকবে)।
-        </p>
-      </section>
 
       {/* Main Quote Text */}
       <section className="space-y-2">

@@ -1379,21 +1379,6 @@ export function renderFrame(ctx, width, height, time, options) {
     // Keep Video subtitle text cleanly in upper/center area above speaking microphone
     const blockTop = height * (isSquareFrame ? 0.5 : 0.39) - totalBlockHeight / 2 + extraDriftY;
 
-    // Quiet editorial kicker label above cue (stays continuous without flickering between cues)
-    if (!isOutgoing && options.kickerText && options.kickerText.trim()) {
-      ctx.save();
-      ctx.globalAlpha = options.isStaticCard ? 0.84 : Math.max(0.76, cueMasterAlpha * 0.84);
-      const kickerSize = Math.round(28 * scale);
-      ctx.font = makeFont(600, kickerSize, theme.fontFamily);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillStyle = theme.accent === '#FFFFFF' ? '#157A7A' : theme.accent;
-      const kickerX = activeLayout === 'offset-split' ? width * 0.11 : width / 2;
-      if (activeLayout === 'offset-split') ctx.textAlign = 'left';
-      ctx.fillText(options.kickerText.trim(), kickerX, blockTop - extraDriftY - 44 * scale);
-      ctx.restore();
-    }
-
     // Dynamic accent hairline above text block
     if (!isOutgoing && (theme.id === 'documentary' || theme.id === 'cinematic' || activeLayout === 'offset-split')) {
       const ruleP = options.isStaticCard ? 1 : getEasing('aeSmooth')(progressBetween(targetLocalTime, 0, 0.24));

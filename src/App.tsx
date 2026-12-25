@@ -47,13 +47,60 @@ import { useAnimation } from './hooks/useAnimation.js';
 type TabId = 'studio' | 'script' | 'style' | 'export';
 type WorkspaceMode = 'video' | 'card';
 
+const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
+
 const STORAGE_KEYS = {
   workspace: 'not_errors_workspace_v2',
   legacyProject: 'not_errors_project_v1',
   pin: 'not_errors_admin_pin',
   pinEnabled: 'not_errors_pin_enabled',
   unlockedSession: 'not_errors_unlocked_session',
+  lastActiveAt: 'lastActiveAt',
 };
+
+function readLastActiveAt(): number | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.lastActiveAt);
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLastActiveAt(ts = Date.now()): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.lastActiveAt, String(ts));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function isInactivityExpired(now = Date.now()): boolean {
+  const last = readLastActiveAt();
+  return last !== null && now - last >= INACTIVITY_TIMEOUT_MS;
+}
+
+function clearSessionStorageArtifacts(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.workspace);
+    localStorage.removeItem(STORAGE_KEYS.legacyProject);
+    localStorage.removeItem(STORAGE_KEYS.pinEnabled);
+    sessionStorage.removeItem(STORAGE_KEYS.unlockedSession);
+  } catch {
+    // ignore
+  }
+}
+
+// Run startup expiration check before initializing workspace or lock state
+const HAD_STARTUP_EXPIRY = isInactivityExpired();
+if (HAD_STARTUP_EXPIRY) {
+  clearSessionStorageArtifacts();
+  writeLastActiveAt(Date.now());
+} else if (readLastActiveAt() === null) {
+  writeLastActiveAt(Date.now());
+}
 
 interface StoredCueEntry {
   id: string | number;
@@ -78,7 +125,6 @@ interface DraftState {
   fontScale: number;
   vignetteStrength: number;
   motionIntensity: number;
-  kickerText: string;
   showProgressLine: boolean;
   kineticMode: string;
   autoKeywords: boolean;
@@ -137,7 +183,6 @@ const DEFAULT_VIDEO_DRAFT: DraftState = {
   fontScale: 1,
   vignetteStrength: 0,
   motionIntensity: 1,
-  kickerText: 'ভাবনার কথা · ০১',
   showProgressLine: true,
   kineticMode: 'auto',
   autoKeywords: true,
@@ -164,7 +209,6 @@ const DEFAULT_CARD_DRAFT: DraftState = {
   fontScale: 1.04,
   vignetteStrength: 0,
   motionIntensity: 0,
-  kickerText: 'আজকের ভাবনা',
   showProgressLine: false,
   kineticMode: 'mask-slide',
   autoKeywords: true,
@@ -209,12 +253,16 @@ function migrateBrandHex(
 
 function normalizeDraft(raw: any, fallback: DraftState, mode: WorkspaceMode): DraftState {
   if (!raw || typeof raw !== 'object') return { ...fallback };
-  // Safely discard any legacy author / footer credit fields from older saved drafts
+  // Safely discard any legacy author / footer credit and title / heading fields from older saved drafts
   const {
     watermarkText: _ignoredWatermark,
     authorCredit: _ignoredAuthor,
     footerCredit: _ignoredFooter,
     credit: _ignoredCredit,
+    kickerText: _ignoredKicker,
+    title: _ignoredTitle,
+    heading: _ignoredHeading,
+    badgeText: _ignoredBadge,
     ...restRaw
   } = raw;
   const normalizedBg = normalizeBgForMode(restRaw.bgId, mode);
@@ -356,6 +404,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [statusIssues, setStatusIssues] = useState<Array<{ id: string; message: string }>>([]);
+  const [sessionEpoch, setSessionEpoch] = useState(0);
 
   // Tap-to-Sync state
   const [isSyncMode, setIsSyncMode] = useState(false);
@@ -365,6 +414,10 @@ export default function App() {
   const customVideoRef = useRef<HTMLVideoElement | null>(null);
   const mediaByModeRef = useRef(mediaByMode);
   mediaByModeRef.current = mediaByMode;
+  const isUnlockedRef = useRef(isUnlocked);
+  isUnlockedRef.current = isUnlocked;
+  const suppressWorkspaceSaveRef = useRef(HAD_STARTUP_EXPIRY);
+  const lastActivityWriteRef = useRef(readLastActiveAt() || Date.now());
 
   const setModeBackground = useCallback(
     (mode: WorkspaceMode, bgId: string, bgColor?: string | null) => {
@@ -491,8 +544,17 @@ export default function App() {
 
   // Auto-save full workspace (activeMode + both `card` and `video` drafts) to localStorage
   useEffect(() => {
+    if (suppressWorkspaceSaveRef.current) {
+      suppressWorkspaceSaveRef.current = false;
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEYS.workspace, JSON.stringify(workspace));
+      if (isUnlockedRef.current && !isInactivityExpired()) {
+        const now = Date.now();
+        lastActivityWriteRef.current = now;
+        writeLastActiveAt(now);
+      }
     } catch {
       // ignore storage quota failures
     }
@@ -659,7 +721,6 @@ export default function App() {
       fontScale: project.fontScale,
       vignetteStrength: project.vignetteStrength,
       motionIntensity: activeMode === 'card' ? 0 : project.motionIntensity,
-      kickerText: project.kickerText,
       showProgressLine: activeMode === 'card' ? false : project.showProgressLine,
       kineticMode: project.kineticMode,
       syncOffset: activeMode === 'video' ? project.syncOffset || 0 : 0,
@@ -1162,8 +1223,138 @@ export default function App() {
     }
   };
 
+  // Full session reset + PIN re-lock used by 15-minute auto-cleanup and manual "Clear Now"
+  const performSessionCleanupAndLock = useCallback(() => {
+    pause();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    if (customVideoRef.current) {
+      customVideoRef.current.pause();
+    }
+    setIsSyncMode(false);
+    setIsAnalyzingWaveform(false);
+    setSettingsOpen(false);
+    setStatusIssues([]);
+    setToast(null);
+    setActiveTab('studio');
+    setDesktopPanel('script');
+
+    revokeSlotUrls(mediaByModeRef.current.video);
+    revokeSlotUrls(mediaByModeRef.current.card);
+    setMediaByMode({ video: { ...EMPTY_MEDIA_SLOT }, card: { ...EMPTY_MEDIA_SLOT } });
+
+    clearSessionStorageArtifacts();
+    suppressWorkspaceSaveRef.current = true;
+    const fresh = createDefaultWorkspace();
+    setWorkspace(fresh);
+    seek(fresh.drafts.video.currentTime);
+    setSessionEpoch((prev) => prev + 1);
+
+    setPinEnabled(true);
+    setIsUnlocked(false);
+    const now = Date.now();
+    lastActivityWriteRef.current = now;
+    writeLastActiveAt(now);
+  }, [pause, seek]);
+
+  // Track lastActiveAt across user activity, visibilitychange/pagehide/beforeunload, and 15m interval
+  useEffect(() => {
+    const stampActivity = (force = false) => {
+      const now = Date.now();
+      if (isInactivityExpired(now)) {
+        performSessionCleanupAndLock();
+        return;
+      }
+      if (!isUnlockedRef.current) return;
+      if (force || now - lastActivityWriteRef.current >= 2000) {
+        lastActivityWriteRef.current = now;
+        writeLastActiveAt(now);
+      }
+    };
+
+    const handleUserActivity = () => stampActivity(false);
+
+    const handleVisibilityChange = () => {
+      const now = Date.now();
+      if (document.visibilityState === 'hidden') {
+        if (isInactivityExpired(now)) {
+          performSessionCleanupAndLock();
+        } else if (isUnlockedRef.current) {
+          lastActivityWriteRef.current = now;
+          writeLastActiveAt(now);
+        }
+      } else if (document.visibilityState === 'visible') {
+        if (isInactivityExpired(now)) {
+          performSessionCleanupAndLock();
+        } else if (isUnlockedRef.current) {
+          lastActivityWriteRef.current = now;
+          writeLastActiveAt(now);
+        }
+      }
+    };
+
+    const handleFocus = () => {
+      const now = Date.now();
+      if (isInactivityExpired(now)) {
+        performSessionCleanupAndLock();
+      } else if (isUnlockedRef.current) {
+        lastActivityWriteRef.current = now;
+        writeLastActiveAt(now);
+      }
+    };
+
+    const handlePageLeave = () => {
+      const now = Date.now();
+      if (!isInactivityExpired(now) && isUnlockedRef.current) {
+        lastActivityWriteRef.current = now;
+        writeLastActiveAt(now);
+      }
+    };
+
+    const checkInterval = window.setInterval(() => {
+      if (isInactivityExpired(Date.now())) {
+        performSessionCleanupAndLock();
+      }
+    }, 15000);
+
+    const activityEvents: Array<keyof WindowEventMap> = [
+      'pointerdown',
+      'keydown',
+      'input',
+      'change',
+      'touchstart',
+    ];
+    activityEvents.forEach((evt) => window.addEventListener(evt, handleUserActivity, { passive: true }));
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('pagehide', handlePageLeave);
+    window.addEventListener('beforeunload', handlePageLeave);
+
+    return () => {
+      window.clearInterval(checkInterval);
+      activityEvents.forEach((evt) => window.removeEventListener(evt, handleUserActivity));
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('pagehide', handlePageLeave);
+      window.removeEventListener('beforeunload', handlePageLeave);
+    };
+  }, [performSessionCleanupAndLock]);
+
   // Admin PIN handlers
   const handleUnlock = () => {
+    const now = Date.now();
+    if (isInactivityExpired(now)) {
+      clearSessionStorageArtifacts();
+      suppressWorkspaceSaveRef.current = true;
+      const fresh = createDefaultWorkspace();
+      setWorkspace(fresh);
+      seek(fresh.drafts.video.currentTime);
+      setSessionEpoch((prev) => prev + 1);
+    }
+    lastActivityWriteRef.current = now;
+    writeLastActiveAt(now);
     setIsUnlocked(true);
     try {
       sessionStorage.setItem(STORAGE_KEYS.unlockedSession, 'true');
@@ -1174,6 +1365,9 @@ export default function App() {
 
   const handleLockNow = () => {
     pause();
+    const now = Date.now();
+    lastActivityWriteRef.current = now;
+    writeLastActiveAt(now);
     setIsUnlocked(false);
     try {
       sessionStorage.removeItem(STORAGE_KEYS.unlockedSession);
@@ -1495,12 +1689,9 @@ export default function App() {
               } ${activeMode === 'card' && isScriptVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
             >
               <CardEditorPanel
-                kickerText={workspace.drafts.card.kickerText}
+                key={`card-${sessionEpoch}`}
                 script={workspace.drafts.card.script}
                 autoKeywords={workspace.drafts.card.autoKeywords}
-                onChangeKicker={(kickerText) =>
-                  updateDraft('card', (p) => ({ ...p, kickerText }))
-                }
                 onChangeScript={(script) =>
                   updateDraft('card', (p) => ({ ...p, script }))
                 }
@@ -1517,6 +1708,7 @@ export default function App() {
               } ${activeMode === 'video' && isScriptVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
             >
               <ScriptSyncPanel
+                key={`script-${sessionEpoch}`}
                 script={workspace.drafts.video.script}
                 onChangeScript={(script) =>
                   updateDraft('video', (p) => ({ ...p, script }))
@@ -1573,6 +1765,7 @@ export default function App() {
               } ${isStyleVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
             >
               <StylePanel
+                key={`style-${sessionEpoch}`}
                 mode={activeMode}
                 themeId={project.themeId}
                 highlightStyle={project.highlightStyle}
@@ -1585,7 +1778,6 @@ export default function App() {
                 fontScale={project.fontScale}
                 vignetteStrength={project.vignetteStrength}
                 motionIntensity={project.motionIntensity}
-                kickerText={project.kickerText}
                 showProgressLine={project.showProgressLine}
                 kineticMode={project.kineticMode}
                 autoKeywords={project.autoKeywords}
@@ -1622,7 +1814,6 @@ export default function App() {
                 onChangeMotionIntensity={(motionIntensity) =>
                   setProject((p) => ({ ...p, motionIntensity }))
                 }
-                onChangeKicker={(kickerText) => setProject((p) => ({ ...p, kickerText }))}
                 onToggleProgressLine={(showProgressLine) =>
                   setProject((p) => ({ ...p, showProgressLine }))
                 }
@@ -1644,6 +1835,7 @@ export default function App() {
               } ${isExportVisibleDesktop ? 'md:flex' : 'md:hidden'}`}
             >
               <ExportSheet
+                key={`export-${sessionEpoch}`}
                 mode={activeMode}
                 totalDuration={totalDuration}
                 currentTime={currentTime}
@@ -1717,6 +1909,7 @@ export default function App() {
           onExportProjectJson={handleExportProjectJson}
           onImportProjectJson={handleImportProjectJson}
           onResetWorkspace={handleResetAllWorkspace}
+          onClearNow={performSessionCleanupAndLock}
           activeMode={activeMode}
           logoMode={project.logoMode || 'auto'}
           onChangeLogoMode={(logoMode) => setProject((p) => ({ ...p, logoMode }))}

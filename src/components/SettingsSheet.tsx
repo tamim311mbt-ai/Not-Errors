@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Download, Lock, RotateCcw, Upload, X } from 'lucide-react';
+import { Download, Lock, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 
 interface SettingsSheetProps {
   open: boolean;
@@ -12,6 +12,7 @@ interface SettingsSheetProps {
   onExportProjectJson: () => void;
   onImportProjectJson: (file: File) => void;
   onResetWorkspace: () => void;
+  onClearNow: () => void;
   activeMode: 'card' | 'video';
   logoMode: 'auto' | 'light' | 'dark';
   onChangeLogoMode: (mode: 'auto' | 'light' | 'dark') => void;
@@ -28,6 +29,7 @@ export function SettingsSheet({
   onExportProjectJson,
   onImportProjectJson,
   onResetWorkspace,
+  onClearNow,
   activeMode,
   logoMode,
   onChangeLogoMode,
@@ -226,17 +228,37 @@ export function SettingsSheet({
 
           <hr className="border-[#157A7A]/10" />
 
-          <button
-            type="button"
-            onClick={() => {
-              onResetWorkspace();
-              onClose();
-            }}
-            className="w-full h-11 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 flex items-center justify-center gap-2 transition-colors"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            স্ক্রিপ্ট ও স্টাইল রিসেট করুন
-          </button>
+          {/* 15-Minute Auto-Cleanup & Manual Clear Now */}
+          <section className="space-y-2.5">
+            <h3 className="text-sm font-semibold text-[#157A7A]">অটো-ক্লিনআপ ও সেশন রিসেট</h3>
+            <p className="text-xs text-[#0F2929]/60 leading-relaxed">
+              ১৫ মিনিট নিষ্ক্রিয় থাকলে সব ড্রাফট, অডিও, সাবটাইটেল ও টেম্পোরারি ডেটা স্বয়ংক্রিয়ভাবে মুছে স্টুডিও লক হয়ে যাবে।
+            </p>
+            <div className="space-y-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onClearNow();
+                }}
+                className="w-full h-11 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-bold text-red-700 flex items-center justify-center gap-2 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                এখনই সব ক্লিয়ার করুন
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onResetWorkspace();
+                  onClose();
+                }}
+                className="w-full h-10 rounded-xl border border-[#157A7A]/18 bg-[#F4F9F9] hover:bg-[#157A7A]/10 text-xs font-semibold text-[#157A7A] flex items-center justify-center gap-2 transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                শুধু স্ক্রিপ্ট ও স্টাইল রিসেট করুন
+              </button>
+            </div>
+          </section>
         </div>
       </div>
     </div>

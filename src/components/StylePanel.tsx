@@ -20,7 +20,6 @@ interface StylePanelProps {
   fontScale: number;
   vignetteStrength: number;
   motionIntensity: number;
-  kickerText: string;
   showProgressLine: boolean;
   kineticMode: string;
   autoKeywords: boolean;
@@ -35,7 +34,6 @@ interface StylePanelProps {
   onChangeFontScale: (v: number) => void;
   onChangeVignette: (v: number) => void;
   onChangeMotionIntensity: (v: number) => void;
-  onChangeKicker: (v: string) => void;
   onToggleProgressLine: (v: boolean) => void;
   onSelectKineticMode: (mode: string) => void;
   onToggleAutoKeywords: (v: boolean) => void;
@@ -57,7 +55,6 @@ export function StylePanel({
   fontScale,
   vignetteStrength,
   motionIntensity,
-  kickerText,
   showProgressLine,
   kineticMode,
   autoKeywords,
@@ -72,7 +69,6 @@ export function StylePanel({
   onChangeFontScale,
   onChangeVignette,
   onChangeMotionIntensity,
-  onChangeKicker,
   onToggleProgressLine,
   onSelectKineticMode,
   onToggleAutoKeywords,
@@ -539,20 +535,10 @@ export function StylePanel({
         </div>
       </section>
 
-      {/* Kicker & Logo Contrast */}
+      {/* Logo Contrast */}
       <section className="space-y-3 pb-2">
         <h3 className="text-sm font-semibold text-[#157A7A]">ব্র্যান্ডিং</h3>
         <div className="space-y-2.5">
-          <div>
-            <label className="text-xs text-[#0F2929]/70 block mb-1">ঐচ্ছিক শিরোনাম (লেখার উপরে)</label>
-            <input
-              type="text"
-              value={kickerText}
-              onChange={(e) => onChangeKicker(e.target.value)}
-              placeholder="যেমন: ভাবনার কথা · ০১"
-              className="w-full h-10 px-3 rounded-xl bg-[#F4F9F9] border border-[#157A7A]/15 text-sm text-[#0F2929] placeholder:text-[#0F2929]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#157A7A]"
-            />
-          </div>
           <div className="pt-1">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="text-[#0F2929]/75 font-medium">
