@@ -13,7 +13,7 @@
  *       c) highlight-sweep — animated pill/marker/box expands left-to-right behind key words
  *       d) split-size      — small supporting words (52px) + oversized bold emphasis (96px+)
  *     Alternates layout alignment across scenes: centered, stack, offset-split
- *  5. Bottom-center auto-contrast brand logo (dark/gold based on sampled luminance)
+ *  5. Top-right auto-contrast brand logo (based on sampled top-right luminance)
  */
 
 import { resolveAssetUrl } from './assetUrl.js';
@@ -208,28 +208,24 @@ function sampleAreaLuminance(ctx, x, y, w, h, canvasW, canvasH) {
 }
 
 /**
- * Layer 5: Render Not Errors brand logo at the bottom-center with compact balanced
- * scaling and automatic luminance-based contrast switching (black lettering logo on
- * light/white bottom areas, white lettering logo on dark or #157A7A bottom areas).
+ * Layer 5: Render Not Errors brand logo at the top-right corner with compact balanced
+ * padding and automatic luminance-based contrast switching (black lettering logo on
+ * light/white top-right areas, white lettering logo on dark or #157A7A top-right areas).
  */
-function drawBottomCenterBrandLogo(ctx, width, height, options, activeBgPreset, isLightBg, scale) {
+function drawTopRightBrandLogo(ctx, width, height, options, _activeBgPreset, isLightBg, scale) {
   const logoMode = options.logoMode || 'auto'; // 'auto' | 'light' | 'dark'
   const isSquareFrame = Math.abs(width - height) <= width * 0.1;
 
-  // Compact bottom-center mark with balanced padding (clears bottom curve & progress line)
-  const padBottom = Math.round((isSquareFrame ? 46 : 64) * scale);
-  const maxW = Math.round((isSquareFrame ? 136 : 140) * scale);
-  const maxH = Math.round((isSquareFrame ? 66 : 68) * scale);
-  const sampleX = (width - maxW) / 2;
-  const sampleY = height - padBottom - maxH;
+  // Compact top-right corner mark (~6.8% from right edge, ~4.8%–5% from top)
+  const padTop = Math.round(height * (isSquareFrame ? 0.05 : 0.048));
+  const padRight = Math.round(width * 0.068);
+  const maxW = Math.round((isSquareFrame ? 140 : 146) * scale);
+  const maxH = Math.round((isSquareFrame ? 68 : 70) * scale);
+  const sampleX = width - padRight - maxW;
+  const sampleY = padTop;
 
   // Metadata fallback when pixel sampling is unavailable (e.g. CORS-tainted canvas)
-  const hasDarkBottomPreset =
-    activeBgPreset?.type === 'video-brand-white' ||
-    (isLightBg &&
-      activeBgPreset?.bottomGlow?.rgb === '21, 122, 122' &&
-      activeBgPreset?.bottomGlow?.alpha >= 0.65);
-  let useLightBgVariant = isLightBg && !hasDarkBottomPreset;
+  let useLightBgVariant = Boolean(isLightBg);
 
   if (logoMode === 'light') {
     useLightBgVariant = true;
@@ -247,7 +243,7 @@ function drawBottomCenterBrandLogo(ctx, width, height, options, activeBgPreset, 
   // Preload alternate logo silently so switching modes/presets never flickers
   getCachedImage(fallbackPath);
   const logoImg = getCachedImage(chosenPath);
-  if (!logoImg) return { rendered: false, logoTopY: sampleY, useLightBgVariant };
+  if (!logoImg) return { rendered: false, logoBottomY: padTop + maxH, useLightBgVariant };
 
   const resolvedKey = resolveAssetUrl(chosenPath);
   const crop = getLogoCropRect(logoImg, resolvedKey);
@@ -260,11 +256,11 @@ function drawBottomCenterBrandLogo(ctx, width, height, options, activeBgPreset, 
     drawW = drawH * aspect;
   }
 
-  const dx = (width - drawW) / 2;
-  const dy = height - padBottom - drawH;
+  const dx = width - padRight - drawW;
+  const dy = padTop;
 
   ctx.save();
-  ctx.globalAlpha = 0.98;
+  ctx.globalAlpha = 0.94;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   // Subtle crisp depth behind dark/teal-bg logo so the #157A7A badge/mic stay distinct over solid #157A7A
@@ -276,7 +272,7 @@ function drawBottomCenterBrandLogo(ctx, width, height, options, activeBgPreset, 
   ctx.drawImage(logoImg, crop.sx, crop.sy, crop.sw, crop.sh, dx, dy, drawW, drawH);
   ctx.restore();
 
-  return { rendered: true, logoTopY: dy, useLightBgVariant };
+  return { rendered: true, logoBottomY: dy + drawH, useLightBgVariant };
 }
 
 /**
@@ -1647,7 +1643,7 @@ export function renderFrame(ctx, width, height, time, options) {
     const barW = width * 0.28;
     const barH = Math.max(3, 5 * scale);
     const barX = (width - barW) / 2;
-    const barY = height - 156 * scale;
+    const barY = height - 108 * scale;
     const hasDarkBottomForBar =
       !isLightBg ||
       activeBgPreset?.type === 'video-brand-white' ||
@@ -1667,8 +1663,8 @@ export function renderFrame(ctx, width, height, time, options) {
     ctx.restore();
   }
 
-  // Layer 5: Automatic bottom-center brand logo (both 1:1 Card & 9:16 Video modes)
-  drawBottomCenterBrandLogo(
+  // Layer 5: Automatic top-right brand logo (both 1:1 Card & 9:16 Video modes)
+  drawTopRightBrandLogo(
     ctx,
     width,
     height,

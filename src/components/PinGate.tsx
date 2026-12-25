@@ -1,17 +1,15 @@
 import { useState } from 'react';
-import { Delete, Lock, ShieldAlert } from 'lucide-react';
+import { Delete, Lock } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 
 interface PinGateProps {
   storedPin: string;
   onUnlock: () => void;
-  onResetPin: () => void;
 }
 
-export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
+export function PinGate({ storedPin, onUnlock }: PinGateProps) {
   const [digits, setDigits] = useState('');
   const [error, setError] = useState('');
-  const [confirmReset, setConfirmReset] = useState(false);
 
   const handleDigit = (d: string) => {
     if (digits.length >= 6) return;
@@ -123,38 +121,6 @@ export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
               <Delete className="w-5 h-5" strokeWidth={1.8} />
             </button>
           </div>
-        </div>
-
-        {/* Footer reset action */}
-        <div className="flex flex-col items-center gap-2 pt-4 border-t border-[#157A7A]/12">
-          {!confirmReset ? (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="text-xs text-[#0F2929]/55 hover:text-[#157A7A] transition-colors min-h-[36px]"
-            >
-              লোকাল পিন লক রিসেট করুন
-            </button>
-          ) : (
-            <div className="flex items-center gap-2 text-xs">
-              <ShieldAlert className="w-3.5 h-3.5 text-[#157A7A] shrink-0" />
-              <span className="text-[#0F2929]/80">পিন মুছে ফেলবেন?</span>
-              <button
-                type="button"
-                onClick={onResetPin}
-                className="text-[#157A7A] font-semibold px-2 py-1 hover:underline"
-              >
-                হ্যাঁ, রিসেট
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="text-[#0F2929]/55 px-2 py-1 hover:text-[#0F2929]"
-              >
-                বাতিল
-              </button>
-            </div>
-          )}
         </div>
       </div>
     </div>

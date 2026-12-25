@@ -140,7 +140,7 @@ export function SettingsSheet({
                 ব্র্যান্ড লোগো ({activeMode === 'card' ? 'কার্ড' : 'ভিডিও'})
               </h3>
               <p className="text-xs text-[#0F2929]/60 mt-0.5 leading-relaxed">
-                অটো মোডে নিচের মাঝখানের ব্যাকগ্রাউন্ডের উজ্জ্বলতা অনুযায়ী স্বয়ংক্রিয়ভাবে মানানসই লোগো বেছে নেয়।
+                অটো মোডে ওপরের ডান কোণের ব্যাকগ্রাউন্ডের উজ্জ্বলতা অনুযায়ী স্বয়ংক্রিয়ভাবে মানানসই লোগো বেছে নেয়।
               </p>
             </div>
             <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#F4F9F9] border border-[#157A7A]/12">

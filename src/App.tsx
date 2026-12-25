@@ -86,6 +86,7 @@ function clearSessionStorageArtifacts(): void {
   try {
     localStorage.removeItem(STORAGE_KEYS.workspace);
     localStorage.removeItem(STORAGE_KEYS.legacyProject);
+    localStorage.removeItem(STORAGE_KEYS.pin);
     localStorage.removeItem(STORAGE_KEYS.pinEnabled);
     sessionStorage.removeItem(STORAGE_KEYS.unlockedSession);
   } catch {
@@ -1252,6 +1253,7 @@ export default function App() {
     seek(fresh.drafts.video.currentTime);
     setSessionEpoch((prev) => prev + 1);
 
+    setStoredPin('0000');
     setPinEnabled(true);
     setIsUnlocked(false);
     const now = Date.now();
@@ -1397,24 +1399,11 @@ export default function App() {
     if (!enabled) handleUnlock();
   };
 
-  const handleResetPin = () => {
-    setStoredPin('0000');
-    setPinEnabled(false);
-    try {
-      localStorage.removeItem(STORAGE_KEYS.pin);
-      localStorage.setItem(STORAGE_KEYS.pinEnabled, 'false');
-    } catch {
-      // ignore
-    }
-    handleUnlock();
-  };
-
   if (pinEnabled && !isUnlocked) {
     return (
       <PinGate
         storedPin={storedPin}
         onUnlock={handleUnlock}
-        onResetPin={handleResetPin}
       />
     );
   }
