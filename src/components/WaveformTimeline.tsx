@@ -88,24 +88,24 @@ export function WaveformTimeline({
 
   return (
     <div
-      className={`rounded-xl border border-[#254336]/12 bg-[#FAF9F4] ${
+      className={`rounded-xl border border-[#157A7A]/12 bg-[#F4F9F9] ${
         compact ? 'p-2.5 space-y-2' : 'p-3 space-y-2.5'
       }`}
     >
       {/* Header Row */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Activity className="w-3.5 h-3.5 text-[#254336] shrink-0" />
-          <span className="text-xs font-semibold text-[#254336] truncate">
+          <Activity className="w-3.5 h-3.5 text-[#157A7A] shrink-0" />
+          <span className="text-xs font-semibold text-[#157A7A] truncate">
             ওয়েভফর্ম ও বিট মার্কার
           </span>
           {isAnalyzing && (
-            <span className="text-[10px] text-[#254336]/70 whitespace-nowrap">
+            <span className="text-[10px] text-[#157A7A]/70 whitespace-nowrap">
               বিশ্লেষণ হচ্ছে…
             </span>
           )}
           {!isAnalyzing && hasCustomAudio && beats.length > 0 && (
-            <span className="text-[10px] font-semibold text-[#254336] bg-[#D9D28B]/40 px-1.5 py-0.5 rounded-md whitespace-nowrap font-mono-time">
+            <span className="text-[10px] font-semibold text-[#157A7A] bg-[#157A7A]/12 px-1.5 py-0.5 rounded-md whitespace-nowrap font-mono-time">
               {beats.length} বিট
             </span>
           )}
@@ -119,7 +119,7 @@ export function WaveformTimeline({
               onClick={() => jumpBeat(-1)}
               aria-label="আগের বিটে যান"
               title="আগের বিট"
-              className="w-6 h-6 rounded-md bg-[#FFFFFF] hover:bg-[#D9D28B]/25 border border-[#254336]/15 text-[#254336] flex items-center justify-center transition-colors"
+              className="w-6 h-6 rounded-md bg-[#FFFFFF] hover:bg-[#157A7A]/10 border border-[#157A7A]/15 text-[#157A7A] flex items-center justify-center transition-colors"
             >
               <SkipBack className="w-3 h-3" />
             </button>
@@ -128,7 +128,7 @@ export function WaveformTimeline({
               onClick={() => jumpBeat(1)}
               aria-label="পরের বিটে যান"
               title="পরের বিট"
-              className="w-6 h-6 rounded-md bg-[#FFFFFF] hover:bg-[#D9D28B]/25 border border-[#254336]/15 text-[#254336] flex items-center justify-center transition-colors"
+              className="w-6 h-6 rounded-md bg-[#FFFFFF] hover:bg-[#157A7A]/10 border border-[#157A7A]/15 text-[#157A7A] flex items-center justify-center transition-colors"
             >
               <SkipForward className="w-3 h-3" />
             </button>
@@ -164,7 +164,7 @@ export function WaveformTimeline({
             onSeek(Math.min(safeTotal, currentTime + 0.2));
           }
         }}
-        className={`relative w-full rounded-lg bg-[#FFFFFF] border border-[#254336]/15 overflow-hidden cursor-ew-resize select-none touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#254336] ${
+        className={`relative w-full rounded-lg bg-[#FFFFFF] border border-[#157A7A]/15 overflow-hidden cursor-ew-resize select-none touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#157A7A] ${
           compact ? 'h-12' : 'h-16'
         }`}
       >
@@ -184,8 +184,8 @@ export function WaveformTimeline({
             <div
               key={cue.id}
               style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-              className={`absolute inset-y-0 border-r border-[#254336]/12 transition-colors pointer-events-none ${
-                isActive ? 'bg-[#D9D28B]/30' : 'bg-[#D9D28B]/10'
+              className={`absolute inset-y-0 border-r border-[#157A7A]/12 transition-colors pointer-events-none ${
+                isActive ? 'bg-[#157A7A]/16' : 'bg-[#157A7A]/5'
               }`}
             />
           );
@@ -203,7 +203,7 @@ export function WaveformTimeline({
                   key={idx}
                   style={{ height: `${hPct}%` }}
                   className={`flex-1 rounded-full transition-colors ${
-                    passed ? 'bg-[#254336]' : 'bg-[#254336]/25'
+                    passed ? 'bg-[#157A7A]' : 'bg-[#157A7A]/25'
                   }`}
                 />
               );
@@ -211,7 +211,7 @@ export function WaveformTimeline({
           </div>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center px-2 pointer-events-none">
-            <span className="text-[11px] text-[#162920]/45 text-center truncate">
+            <span className="text-[11px] text-[#0F2929]/45 text-center truncate">
               {hasCustomAudio
                 ? 'ওয়েভফর্ম প্রস্তুত হচ্ছে…'
                 : 'ভয়েসওভার অডিও আপলোড করলে ওয়েভফর্ম ও বিট মার্কার দেখা যাবে'}
@@ -229,8 +229,8 @@ export function WaveformTimeline({
               style={{ left: `${pct}%` }}
               className="absolute top-0 bottom-0 w-[1.5px] -translate-x-1/2 pointer-events-none"
             >
-              <div className="w-full h-full bg-[#D9D28B]/80" />
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rotate-45 bg-[#254336]" />
+              <div className="w-full h-full bg-[#157A7A]/45" />
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rotate-45 bg-[#157A7A]" />
             </div>
           );
         })}
@@ -238,9 +238,9 @@ export function WaveformTimeline({
         {/* Active Playhead Needle */}
         <div
           style={{ left: `${playheadPct}%` }}
-          className="absolute inset-y-0 w-[2px] bg-[#254336] shadow-[0_0_6px_rgba(37,67,54,0.35)] -translate-x-1/2 pointer-events-none z-10"
+          className="absolute inset-y-0 w-[2px] bg-[#157A7A] shadow-[0_0_6px_rgba(21,122,122,0.35)] -translate-x-1/2 pointer-events-none z-10"
         >
-          <div className="w-2.5 h-2.5 rounded-full bg-[#254336] border border-[#FFFFFF] -ml-[4px] -mt-[2px]" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#157A7A] border border-[#FFFFFF] -ml-[4px] -mt-[2px]" />
         </div>
       </div>
 
@@ -249,15 +249,15 @@ export function WaveformTimeline({
         <div className="min-w-0 flex-1">
           {activeCueHasTime && activeCue ? (
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-[11px] font-mono-time text-[#254336] font-semibold shrink-0">
+              <span className="text-[11px] font-mono-time text-[#157A7A] font-semibold shrink-0">
                 {formatTimecode(activeCue.start, true)}
               </span>
-              <span className="text-[11px] text-[#162920]/80 truncate">
+              <span className="text-[11px] text-[#0F2929]/80 truncate">
                 {activeCue.plainText}
               </span>
             </div>
           ) : (
-            <span className="text-[11px] text-[#162920]/55 truncate block">
+            <span className="text-[11px] text-[#0F2929]/55 truncate block">
               {formatTimecode(currentTime, true)} · নাজ করতে সক্রিয় লাইনে যান
             </span>
           )}
@@ -269,7 +269,7 @@ export function WaveformTimeline({
               type="button"
               onClick={() => onSnapCueToTime(activeCueIndex, nearestBeat!)}
               title={`বিটে স্ন্যাপ করুন (${formatTimecode(nearestBeat, true)})`}
-              className="h-7 px-2 rounded-lg bg-[#D9D28B]/28 hover:bg-[#D9D28B]/45 border border-[#254336]/20 text-[11px] font-semibold text-[#254336] flex items-center gap-1 transition-colors whitespace-nowrap"
+              className="h-7 px-2 rounded-lg bg-[#157A7A]/12 hover:bg-[#157A7A]/20 border border-[#157A7A]/25 text-[11px] font-semibold text-[#157A7A] flex items-center gap-1 transition-colors whitespace-nowrap"
             >
               <Magnet className="w-3 h-3" />
               বিট
@@ -280,9 +280,9 @@ export function WaveformTimeline({
             disabled={!activeCueHasTime}
             onClick={() => onNudgeCue(activeCueIndex, -0.2)}
             aria-label="সক্রিয় অংশ ০.২ সেকেন্ড এগিয়ে নিন"
-            className="h-7 px-2 rounded-lg bg-[#FFFFFF] hover:bg-[#D9D28B]/22 border border-[#254336]/15 disabled:opacity-35 text-[11px] font-semibold text-[#162920] flex items-center gap-0.5 transition-colors whitespace-nowrap font-mono-time"
+            className="h-7 px-2 rounded-lg bg-[#FFFFFF] hover:bg-[#157A7A]/10 border border-[#157A7A]/15 disabled:opacity-35 text-[11px] font-semibold text-[#0F2929] flex items-center gap-0.5 transition-colors whitespace-nowrap font-mono-time"
           >
-            <Minus className="w-3 h-3 text-[#254336]" />
+            <Minus className="w-3 h-3 text-[#157A7A]" />
             0.2s
           </button>
           <button
@@ -290,9 +290,9 @@ export function WaveformTimeline({
             disabled={!activeCueHasTime}
             onClick={() => onNudgeCue(activeCueIndex, 0.2)}
             aria-label="সক্রিয় অংশ ০.২ সেকেন্ড পিছিয়ে নিন"
-            className="h-7 px-2 rounded-lg bg-[#FFFFFF] hover:bg-[#D9D28B]/22 border border-[#254336]/15 disabled:opacity-35 text-[11px] font-semibold text-[#162920] flex items-center gap-0.5 transition-colors whitespace-nowrap font-mono-time"
+            className="h-7 px-2 rounded-lg bg-[#FFFFFF] hover:bg-[#157A7A]/10 border border-[#157A7A]/15 disabled:opacity-35 text-[11px] font-semibold text-[#0F2929] flex items-center gap-0.5 transition-colors whitespace-nowrap font-mono-time"
           >
-            <Plus className="w-3 h-3 text-[#254336]" />
+            <Plus className="w-3 h-3 text-[#157A7A]" />
             0.2s
           </button>
         </div>

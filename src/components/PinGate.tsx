@@ -45,24 +45,24 @@ export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
   const pinLen = Math.max(4, Math.min(6, storedPin.length));
 
   return (
-    <div className="h-[100dvh] w-full bg-[#1b3128] flex items-center justify-center overflow-hidden p-0 md:p-6">
-      <div className="w-full max-w-[440px] h-[100dvh] md:h-auto md:min-h-[580px] bg-[#254336] md:border border-[#365d4c] md:rounded-3xl flex flex-col justify-between px-6 py-8 md:shadow-2xl">
+    <div className="h-[100dvh] w-full bg-[#F4F9F9] flex items-center justify-center overflow-hidden p-0 md:p-6">
+      <div className="w-full max-w-[440px] h-[100dvh] md:h-auto md:min-h-[580px] bg-[#FFFFFF] md:border border-[#157A7A]/16 md:rounded-3xl flex flex-col justify-between px-6 py-8 md:shadow-xl shadow-[#157A7A]/8">
         {/* Top brand mark */}
         <div className="flex items-center justify-between">
-          <BrandLogo variant="dark-bg" className="h-8 w-auto" />
-          <span className="text-xs text-[#F7F5E8]/70">অ্যাডমিন স্টুডিও</span>
+          <BrandLogo variant="light-bg" className="h-8 w-auto" />
+          <span className="text-xs text-[#0F2929]/60 font-medium">অ্যাডমিন স্টুডিও</span>
         </div>
 
         {/* Center PIN entry */}
         <div className="flex flex-col items-center text-center my-auto py-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#1b3128] border border-[#D9D28B]/35 flex items-center justify-center mb-5">
-            <Lock className="w-5 h-5 text-[#D9D28B]" strokeWidth={1.8} />
+          <div className="w-12 h-12 rounded-2xl bg-[#157A7A]/10 border border-[#157A7A]/25 flex items-center justify-center mb-5">
+            <Lock className="w-5 h-5 text-[#157A7A]" strokeWidth={1.8} />
           </div>
 
-          <h1 className="text-xl font-bold text-[#F7F5E8] tracking-tight mb-1.5">
+          <h1 className="text-xl font-bold text-[#0F2929] tracking-tight mb-1.5">
             স্টুডিও পিন লিখুন
           </h1>
-          <p className="text-xs text-[#F7F5E8]/75 max-w-[280px] leading-relaxed mb-6">
+          <p className="text-xs text-[#0F2929]/65 max-w-[280px] leading-relaxed mb-6">
             এটি ব্রাউজারে সংরক্ষিত সাধারণ UI লক (localStorage)। প্রকৃত সার্ভার অথেনটিকেশন নয়।
           </p>
 
@@ -74,9 +74,9 @@ export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
                 className={`w-3.5 h-3.5 rounded-full transition-all duration-150 ${
                   i < digits.length
                     ? error
-                      ? 'bg-red-400 scale-110'
-                      : 'bg-[#D9D28B] scale-110'
-                    : 'bg-[#1b3128] border border-[#D9D28B]/40'
+                      ? 'bg-red-500 scale-110'
+                      : 'bg-[#157A7A] scale-110'
+                    : 'bg-[#F4F9F9] border border-[#157A7A]/35'
                 }`}
               />
             ))}
@@ -84,7 +84,7 @@ export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
 
           <div className="h-5 mb-4 flex items-center justify-center">
             {error && (
-              <span className="text-xs text-red-300 font-medium">{error}</span>
+              <span className="text-xs text-red-600 font-medium">{error}</span>
             )}
           </div>
 
@@ -95,7 +95,7 @@ export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
                 key={n}
                 type="button"
                 onClick={() => handleDigit(n)}
-                className="h-14 rounded-2xl bg-[#1b3128] hover:bg-[#162921] active:scale-95 text-lg font-medium text-[#F7F5E8] border border-[#365d4c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-all font-mono-time"
+                className="h-14 rounded-2xl bg-[#F4F9F9] hover:bg-[#157A7A]/10 active:scale-95 text-lg font-semibold text-[#0F2929] border border-[#157A7A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#157A7A] transition-all font-mono-time"
               >
                 {n}
               </button>
@@ -103,14 +103,14 @@ export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
             <button
               type="button"
               onClick={handleSubmit}
-              className="h-14 rounded-2xl bg-[#D9D28B] hover:bg-[#e5dfa0] active:scale-95 text-xs font-bold text-[#254336] border border-[#D9D28B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F5E8] transition-all whitespace-nowrap"
+              className="h-14 rounded-2xl bg-[#157A7A] hover:bg-[#106363] active:scale-95 text-xs font-bold text-[#FFFFFF] border border-[#157A7A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#157A7A] transition-all whitespace-nowrap shadow-xs"
             >
               আনলক
             </button>
             <button
               type="button"
               onClick={() => handleDigit('0')}
-              className="h-14 rounded-2xl bg-[#1b3128] hover:bg-[#162921] active:scale-95 text-lg font-medium text-[#F7F5E8] border border-[#365d4c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-all font-mono-time"
+              className="h-14 rounded-2xl bg-[#F4F9F9] hover:bg-[#157A7A]/10 active:scale-95 text-lg font-semibold text-[#0F2929] border border-[#157A7A]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#157A7A] transition-all font-mono-time"
             >
               0
             </button>
@@ -118,7 +118,7 @@ export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
               type="button"
               onClick={handleDelete}
               aria-label="মুছুন"
-              className="h-14 rounded-2xl bg-[#1b3128] hover:bg-[#162921] active:scale-95 text-[#D9D28B] border border-[#365d4c] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D28B] transition-all"
+              className="h-14 rounded-2xl bg-[#F4F9F9] hover:bg-[#157A7A]/10 active:scale-95 text-[#157A7A] border border-[#157A7A]/15 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#157A7A] transition-all"
             >
               <Delete className="w-5 h-5" strokeWidth={1.8} />
             </button>
@@ -126,30 +126,30 @@ export function PinGate({ storedPin, onUnlock, onResetPin }: PinGateProps) {
         </div>
 
         {/* Footer reset action */}
-        <div className="flex flex-col items-center gap-2 pt-4 border-t border-[#365d4c]/70">
+        <div className="flex flex-col items-center gap-2 pt-4 border-t border-[#157A7A]/12">
           {!confirmReset ? (
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="text-xs text-[#F7F5E8]/65 hover:text-[#D9D28B] transition-colors min-h-[36px]"
+              className="text-xs text-[#0F2929]/55 hover:text-[#157A7A] transition-colors min-h-[36px]"
             >
               লোকাল পিন লক রিসেট করুন
             </button>
           ) : (
             <div className="flex items-center gap-2 text-xs">
-              <ShieldAlert className="w-3.5 h-3.5 text-[#D9D28B] shrink-0" />
-              <span className="text-[#F7F5E8]/80">পিন মুছে ফেলবেন?</span>
+              <ShieldAlert className="w-3.5 h-3.5 text-[#157A7A] shrink-0" />
+              <span className="text-[#0F2929]/80">পিন মুছে ফেলবেন?</span>
               <button
                 type="button"
                 onClick={onResetPin}
-                className="text-[#D9D28B] font-semibold px-2 py-1 hover:underline"
+                className="text-[#157A7A] font-semibold px-2 py-1 hover:underline"
               >
                 হ্যাঁ, রিসেট
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="text-[#F7F5E8]/60 px-2 py-1 hover:text-[#F7F5E8]"
+                className="text-[#0F2929]/55 px-2 py-1 hover:text-[#0F2929]"
               >
                 বাতিল
               </button>

@@ -27,8 +27,8 @@ export const CARD_CANVAS_WIDTH = 1080;
 export const CARD_CANVAS_HEIGHT = 1080;
 
 /** Uploaded brand logo variants (resolved via import.meta.env.BASE_URL for GitHub Pages safety). */
-export const BRAND_LOGO_FOR_LIGHT_BG = 'assets/aistudio/____-01_69e978bd.png';
-export const BRAND_LOGO_FOR_DARK_BG = 'assets/aistudio/____-01_697dbc8e.png';
+export const BRAND_LOGO_FOR_LIGHT_BG = 'assets/aistudio/_____a860cd48.png';
+export const BRAND_LOGO_FOR_DARK_BG = 'assets/aistudio/_____69c2ff8a.png';
 
 /** Cached tight visible crop rectangle per resolved logo URL. */
 const logoCropCache = new Map();
@@ -208,26 +208,27 @@ function sampleAreaLuminance(ctx, x, y, w, h, canvasW, canvasH) {
 }
 
 /**
- * Layer 6: Render Not Errors brand logo at the bottom-center with compact balanced
- * scaling and automatic luminance-based contrast switching (dark-text logo on
- * light/white/gold bottom area, gold-text logo on dark/brand-green bottom area).
+ * Layer 5: Render Not Errors brand logo at the bottom-center with compact balanced
+ * scaling and automatic luminance-based contrast switching (black lettering logo on
+ * light/white bottom areas, white lettering logo on dark or #157A7A bottom areas).
  */
 function drawBottomCenterBrandLogo(ctx, width, height, options, activeBgPreset, isLightBg, scale) {
   const logoMode = options.logoMode || 'auto'; // 'auto' | 'light' | 'dark'
   const isSquareFrame = Math.abs(width - height) <= width * 0.1;
 
-  // Compact bottom-center mark with balanced padding (clears inner rim & progress line)
-  const padBottom = Math.round((isSquareFrame ? 50 : 68) * scale);
-  const maxW = Math.round((isSquareFrame ? 138 : 142) * scale);
-  const maxH = Math.round((isSquareFrame ? 68 : 70) * scale);
+  // Compact bottom-center mark with balanced padding (clears bottom curve & progress line)
+  const padBottom = Math.round((isSquareFrame ? 46 : 64) * scale);
+  const maxW = Math.round((isSquareFrame ? 136 : 140) * scale);
+  const maxH = Math.round((isSquareFrame ? 66 : 68) * scale);
   const sampleX = (width - maxW) / 2;
   const sampleY = height - padBottom - maxH;
 
   // Metadata fallback when pixel sampling is unavailable (e.g. CORS-tainted canvas)
   const hasDarkBottomPreset =
-    isLightBg &&
-    activeBgPreset?.bottomGlow?.rgb === '37, 67, 54' &&
-    activeBgPreset?.bottomGlow?.alpha >= 0.65;
+    activeBgPreset?.type === 'video-brand-white' ||
+    (isLightBg &&
+      activeBgPreset?.bottomGlow?.rgb === '21, 122, 122' &&
+      activeBgPreset?.bottomGlow?.alpha >= 0.65);
   let useLightBgVariant = isLightBg && !hasDarkBottomPreset;
 
   if (logoMode === 'light') {
@@ -263,9 +264,15 @@ function drawBottomCenterBrandLogo(ctx, width, height, options, activeBgPreset, 
   const dy = height - padBottom - drawH;
 
   ctx.save();
-  ctx.globalAlpha = 0.96;
+  ctx.globalAlpha = 0.98;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
+  // Subtle crisp depth behind dark/teal-bg logo so the #157A7A badge/mic stay distinct over solid #157A7A
+  if (!useLightBgVariant) {
+    ctx.shadowColor = 'rgba(7, 42, 42, 0.48)';
+    ctx.shadowBlur = Math.max(4, 10 * scale);
+    ctx.shadowOffsetY = Math.max(1, 2 * scale);
+  }
   ctx.drawImage(logoImg, crop.sx, crop.sy, crop.sw, crop.sh, dx, dy, drawW, drawH);
   ctx.restore();
 
@@ -279,8 +286,8 @@ function drawBottomCenterBrandLogo(ctx, width, height, options, activeBgPreset, 
 function drawSpeakingMicrophone(ctx, width, height, time, scale, isLightBg, isSpeakingNow) {
   const cx = width / 2;
   const cy = height * 0.675;
-  const micColor = isLightBg ? '#254336' : '#D9D28B';
-  const accentColor = isLightBg ? '#D9D28B' : '#F5F2E6';
+  const micColor = isLightBg ? '#157A7A' : '#FFFFFF';
+  const accentColor = isLightBg ? '#1F9D9D' : '#157A7A';
   const pulse = isSpeakingNow ? 1 + Math.sin(time * 9.5) * 0.032 : 1;
 
   ctx.save();
@@ -290,9 +297,9 @@ function drawSpeakingMicrophone(ctx, width, height, time, scale, isLightBg, isSp
   if (isSpeakingNow) {
     const haloR = (118 + Math.sin(time * 7) * 14) * scale;
     const halo = ctx.createRadialGradient(0, -14 * scale, 10 * scale, 0, -14 * scale, haloR);
-    halo.addColorStop(0, isLightBg ? 'rgba(217, 210, 139, 0.34)' : 'rgba(217, 210, 139, 0.18)');
-    halo.addColorStop(0.6, isLightBg ? 'rgba(37, 67, 54, 0.08)' : 'rgba(37, 67, 54, 0.12)');
-    halo.addColorStop(1, 'rgba(37, 67, 54, 0)');
+    halo.addColorStop(0, isLightBg ? 'rgba(21, 122, 122, 0.22)' : 'rgba(255, 255, 255, 0.20)');
+    halo.addColorStop(0.6, isLightBg ? 'rgba(21, 122, 122, 0.07)' : 'rgba(21, 122, 122, 0.14)');
+    halo.addColorStop(1, 'rgba(21, 122, 122, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
     ctx.arc(0, -14 * scale, haloR, 0, Math.PI * 2);
@@ -343,11 +350,11 @@ function drawSpeakingMicrophone(ctx, width, height, time, scale, isLightBg, isSp
 
   ctx.fillStyle = isSpeakingNow
     ? isLightBg
-      ? 'rgba(37, 67, 54, 0.10)'
-      : 'rgba(217, 210, 139, 0.16)'
+      ? 'rgba(21, 122, 122, 0.11)'
+      : 'rgba(255, 255, 255, 0.16)'
     : isLightBg
-    ? 'rgba(37, 67, 54, 0.04)'
-    : 'rgba(217, 210, 139, 0.06)';
+    ? 'rgba(21, 122, 122, 0.04)'
+    : 'rgba(255, 255, 255, 0.06)';
   roundRectPath(ctx, capX, capY, capW, capH, capW / 2);
   ctx.fill();
   ctx.stroke();
@@ -355,7 +362,7 @@ function drawSpeakingMicrophone(ctx, width, height, time, scale, isLightBg, isSp
   // Subtle horizontal accent bars inside capsule head when speaking
   if (isSpeakingNow) {
     ctx.save();
-    ctx.strokeStyle = isLightBg ? '#254336' : '#D9D28B';
+    ctx.strokeStyle = micColor;
     ctx.globalAlpha = 0.45 + Math.sin(time * 12) * 0.25;
     ctx.lineWidth = Math.max(2, 4 * scale);
     const barW = 18 * scale;
@@ -512,12 +519,12 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
       );
       return;
     }
-    ctx.fillStyle = '#254336';
+    ctx.fillStyle = '#157A7A';
     ctx.fillRect(0, 0, width, height);
     return;
   }
 
-  // Custom uploaded image (fallback safely to #254336 while loading or on failure)
+  // Custom uploaded image (fallback safely to #157A7A while loading or on failure)
   if (bgId === 'custom-image') {
     if (customImageUrl) {
       const img = getCachedImage(customImageUrl);
@@ -526,7 +533,7 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
         return;
       }
     }
-    ctx.fillStyle = '#254336';
+    ctx.fillStyle = '#157A7A';
     ctx.fillRect(0, 0, width, height);
     return;
   }
@@ -548,8 +555,8 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
       drawCoverMedia(ctx, img, img.naturalWidth, img.naturalHeight, width, height, time, cameraZoom, panDrift);
       return;
     }
-    // Crisp #254336 fallback when a preset media asset fails or is still loading
-    ctx.fillStyle = '#254336';
+    // Crisp #157A7A fallback when a preset media asset fails or is still loading
+    ctx.fillStyle = '#157A7A';
     ctx.fillRect(0, 0, width, height);
     return;
   }
@@ -563,14 +570,14 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
   if (preset.type === 'video-brand-white') {
     const scale = width / CANVAS_WIDTH;
 
-    // 1. Crisp pure white canvas (#FFFFFF)
+    // 1. Crisp pure white upper & center canvas (#FFFFFF)
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(-40, -40, width + 80, height + 80);
 
-    // 2. Ultra-subtle editorial #254336 square grid across upper/center white area
+    // 2. Ultra-subtle editorial #157A7A square grid across white area
     const step = Math.round(72 * scale);
     ctx.save();
-    ctx.strokeStyle = 'rgba(37, 67, 54, 0.05)';
+    ctx.strokeStyle = 'rgba(21, 122, 122, 0.045)';
     ctx.lineWidth = Math.max(1, 1.2 * scale);
     ctx.beginPath();
     for (let x = 0; x <= width; x += step) {
@@ -586,60 +593,35 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
     ctx.stroke();
     ctx.restore();
 
-    // 3. Soft ambient top edge whisper glow (#254336)
-    ctx.save();
-    ctx.translate(width * 0.5, -height * 0.04);
-    ctx.scale(1.35, 0.42);
-    const topR = width * 0.72;
-    const topGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, topR);
-    topGlow.addColorStop(0, 'rgba(37, 67, 54, 0.22)');
-    topGlow.addColorStop(0.45, 'rgba(37, 67, 54, 0.08)');
-    topGlow.addColorStop(1, 'rgba(37, 67, 54, 0)');
-    ctx.fillStyle = topGlow;
-    ctx.fillRect(-topR, -topR, topR * 2, topR * 2);
-    ctx.restore();
-
-    // 4. Premium bottom brand-color glow + solid curved #254336 band with #D9D28B accent
+    // 3. Soft #157A7A ambient glow rising softly from lower edge ONLY (keeping upper area pure #FFFFFF)
     const glowGrad = ctx.createLinearGradient(0, height * 0.72, 0, height);
-    glowGrad.addColorStop(0, 'rgba(37, 67, 54, 0)');
-    glowGrad.addColorStop(0.45, 'rgba(37, 67, 54, 0.14)');
-    glowGrad.addColorStop(1, 'rgba(37, 67, 54, 0.94)');
+    glowGrad.addColorStop(0, 'rgba(21, 122, 122, 0)');
+    glowGrad.addColorStop(0.45, 'rgba(21, 122, 122, 0.14)');
+    glowGrad.addColorStop(1, 'rgba(21, 122, 122, 0.92)');
     ctx.fillStyle = glowGrad;
     ctx.fillRect(-40, height * 0.72, width + 80, height * 0.28 + 40);
 
-    // Subtle curved gold accent wave along the top rim of the bottom brand band
+    // 4. Clean curved solid #157A7A lower band
     ctx.save();
+    const isSquare = Math.abs(width - height) <= width * 0.1;
+    const edgeY = isSquare ? height * 0.855 : height * 0.875;
+    const apexY = isSquare ? height * 0.818 : height * 0.836;
     ctx.beginPath();
-    ctx.moveTo(-40, height * 0.878);
-    ctx.quadraticCurveTo(width * 0.5, height * 0.835, width + 40, height * 0.878);
+    ctx.moveTo(-40, edgeY);
+    ctx.quadraticCurveTo(width * 0.5, apexY, width + 40, edgeY);
     ctx.lineTo(width + 40, height + 40);
     ctx.lineTo(-40, height + 40);
     ctx.closePath();
-    ctx.fillStyle = '#254336';
+    ctx.fillStyle = '#157A7A';
     ctx.fill();
 
-    // Delicate #D9D28B luminous accent curve on band horizon
+    // Subtle crisp #FFFFFF highlight hairline on band horizon
     ctx.beginPath();
-    ctx.moveTo(-40, height * 0.878);
-    ctx.quadraticCurveTo(width * 0.5, height * 0.835, width + 40, height * 0.878);
-    ctx.strokeStyle = 'rgba(217, 210, 139, 0.78)';
-    ctx.lineWidth = Math.max(2, 5 * scale);
+    ctx.moveTo(-40, edgeY);
+    ctx.quadraticCurveTo(width * 0.5, apexY, width + 40, edgeY);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = Math.max(1.5, 3 * scale);
     ctx.stroke();
-
-    // Soft warm gold glow peeking gently from bottom center
-    const goldBloom = ctx.createRadialGradient(
-      width * 0.5,
-      height * 0.98,
-      10 * scale,
-      width * 0.5,
-      height * 0.94,
-      width * 0.6
-    );
-    goldBloom.addColorStop(0, 'rgba(217, 210, 139, 0.28)');
-    goldBloom.addColorStop(0.55, 'rgba(217, 210, 139, 0.08)');
-    goldBloom.addColorStop(1, 'rgba(217, 210, 139, 0)');
-    ctx.fillStyle = goldBloom;
-    ctx.fillRect(-40, height * 0.78, width + 80, height * 0.26 + 40);
     ctx.restore();
 
     ctx.restore();
@@ -649,14 +631,14 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
   if (preset.type === 'ambient-white') {
     const scale = width / CANVAS_WIDTH;
 
-    // 1. Pure crisp white center base (#FFFFFF)
+    // 1. Pure crisp white upper & center base (#FFFFFF)
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(-40, -40, width + 80, height + 80);
 
-    // 2. Subtle editorial low-opacity pattern directly on canvas (4%–8% #254336)
+    // 2. Subtle editorial low-opacity pattern directly on canvas (4%–6% #157A7A)
     const patternType = preset.pattern || 'square-grid';
-    const patternAlpha = typeof preset.patternAlpha === 'number' ? preset.patternAlpha : 0.06;
-    const strokeRgba = `rgba(37, 67, 54, ${patternAlpha.toFixed(3)})`;
+    const patternAlpha = typeof preset.patternAlpha === 'number' ? preset.patternAlpha : 0.05;
+    const strokeRgba = `rgba(21, 122, 122, ${patternAlpha.toFixed(3)})`;
 
     ctx.save();
     if (patternType === 'square-grid' || patternType === 'fine-grid') {
@@ -712,17 +694,17 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
     }
     ctx.restore();
 
-    // 3. Soft heavily-blurred ambient radial brand glows constrained to top, bottom & optional sides
+    // 3. Soft ambient radial #157A7A glow strictly along the lower edge/band area (upper stays clean #FFFFFF)
     const drawEdgeGlow = (cx, cy, cfg) => {
       if (!cfg) return;
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.scale(cfg.scaleX || 1.45, cfg.scaleY || 0.62);
-      const radius = width * (cfg.radiusRatio || 0.6);
+      ctx.scale(cfg.scaleX || 1.52, cfg.scaleY || 0.52);
+      const radius = width * (cfg.radiusRatio || 0.62);
       const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
       grad.addColorStop(0, `rgba(${cfg.rgb}, ${cfg.alpha.toFixed(3)})`);
-      grad.addColorStop(0.32, `rgba(${cfg.rgb}, ${(cfg.alpha * 0.62).toFixed(3)})`);
-      grad.addColorStop(0.64, `rgba(${cfg.rgb}, ${(cfg.alpha * 0.22).toFixed(3)})`);
+      grad.addColorStop(0.32, `rgba(${cfg.rgb}, ${(cfg.alpha * 0.64).toFixed(3)})`);
+      grad.addColorStop(0.66, `rgba(${cfg.rgb}, ${(cfg.alpha * 0.22).toFixed(3)})`);
       grad.addColorStop(1, `rgba(${cfg.rgb}, 0)`);
       ctx.fillStyle = grad;
       ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
@@ -730,46 +712,10 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
     };
 
     const isSquare = Math.abs(width - height) <= width * 0.1;
-    const topAnchorY = isSquare ? -height * 0.06 : -height * 0.02;
-    const bottomAnchorY = isSquare ? height * 1.06 : height * 1.02;
+    const bottomAnchorY = isSquare ? height * 1.04 : height * 1.02;
 
-    if (preset.sideGlow) {
-      drawEdgeGlow(-width * 0.08, height * 0.5, {
-        rgb: preset.sideGlow.rgb,
-        alpha: preset.sideGlow.alpha,
-        scaleX: 0.44,
-        scaleY: 1.38,
-        radiusRatio: 0.56,
-      });
-      drawEdgeGlow(width * 1.08, height * 0.5, {
-        rgb: preset.sideGlow.rgb,
-        alpha: preset.sideGlow.alpha,
-        scaleX: 0.44,
-        scaleY: 1.38,
-        radiusRatio: 0.56,
-      });
-    }
-
-    drawEdgeGlow(
-      width * 0.5,
-      topAnchorY,
-      preset.topGlow || { rgb: '37, 67, 54', alpha: 0.4, scaleX: 1.42, scaleY: 0.58, radiusRatio: 0.56 }
-    );
-    drawEdgeGlow(
-      width * 0.5,
-      bottomAnchorY,
-      preset.bottomGlow || { rgb: '217, 210, 139', alpha: 0.5, scaleX: 1.44, scaleY: 0.6, radiusRatio: 0.58 }
-    );
-
-    // 4. Optional delicate brand-gold inner rim frame (Ultra Deep Emerald)
-    if (preset.innerRim) {
-      const pad = Math.round(28 * scale);
-      ctx.save();
-      ctx.strokeStyle = `rgba(${preset.innerRim.rgb}, ${preset.innerRim.alpha.toFixed(3)})`;
-      ctx.lineWidth = Math.max(1.5, 2.5 * scale);
-      roundRectPath(ctx, pad, pad, width - pad * 2, height - pad * 2, Math.round(24 * scale));
-      ctx.stroke();
-      ctx.restore();
+    if (preset.bottomGlow) {
+      drawEdgeGlow(width * 0.5, bottomAnchorY, preset.bottomGlow);
     }
 
     ctx.restore();
@@ -777,35 +723,33 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
   }
 
   if (preset.type === 'solid') {
-    ctx.fillStyle = options.bgColor || preset.color || '#254336';
+    ctx.fillStyle = options.bgColor || preset.color || '#157A7A';
     ctx.fillRect(-40, -40, width + 80, height + 80);
     ctx.restore();
     return;
   }
 
   if (preset.type === 'texture') {
-    const baseColor = preset.color || '#254336';
+    const baseColor = preset.color || '#157A7A';
     ctx.fillStyle = baseColor;
     ctx.fillRect(-40, -40, width + 80, height + 80);
 
     if (preset.variant === 'grain') {
-      // Deterministic subtle paper/editorial speckle texture
       for (let i = 0; i < 420; i++) {
         const rx = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1;
         const ry = ((Math.sin(i * 78.233) * 43758.5453) % 1 + 1) % 1;
         const size = (1 + (i % 3)) * (width / CANVAS_WIDTH);
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(217, 210, 139, 0.055)' : 'rgba(255, 255, 255, 0.035)';
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.055)' : 'rgba(255, 255, 255, 0.03)';
         ctx.fillRect(rx * width, ry * height, size, size);
       }
       const softGlow = ctx.createRadialGradient(width * 0.5, height * 0.35, width * 0.05, width * 0.5, height * 0.5, height * 0.72);
-      softGlow.addColorStop(0, 'rgba(217, 210, 139, 0.08)');
-      softGlow.addColorStop(1, 'rgba(18, 34, 27, 0.25)');
+      softGlow.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+      softGlow.addColorStop(1, 'rgba(8, 38, 38, 0.25)');
       ctx.fillStyle = softGlow;
       ctx.fillRect(0, 0, width, height);
     } else if (preset.variant === 'grid') {
-      // Subtle editorial architectural grid lines
       const step = Math.round(72 * (width / CANVAS_WIDTH));
-      ctx.strokeStyle = 'rgba(217, 210, 139, 0.085)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.085)';
       ctx.lineWidth = Math.max(1, 1.2 * (width / CANVAS_WIDTH));
       ctx.beginPath();
       for (let x = 0; x <= width; x += step) {
@@ -818,15 +762,14 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
       }
       ctx.stroke();
     } else if (preset.variant === 'frame') {
-      // Refined editorial card border frame
       const pad = Math.round(58 * (width / CANVAS_WIDTH));
-      ctx.strokeStyle = 'rgba(217, 210, 139, 0.34)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
       ctx.lineWidth = Math.max(1.5, 3 * (width / CANVAS_WIDTH));
       roundRectPath(ctx, pad, pad, width - pad * 2, height - pad * 2, 24 * (width / CANVAS_WIDTH));
       ctx.stroke();
 
       const innerPad = Math.round(76 * (width / CANVAS_WIDTH));
-      ctx.strokeStyle = 'rgba(217, 210, 139, 0.14)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
       ctx.lineWidth = Math.max(1, 1.5 * (width / CANVAS_WIDTH));
       roundRectPath(ctx, innerPad, innerPad, width - innerPad * 2, height - innerPad * 2, 16 * (width / CANVAS_WIDTH));
       ctx.stroke();
@@ -839,7 +782,7 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
   if (preset.type === 'gradient') {
     const angleShift = Math.sin(time * 0.16) * width * 0.14;
     const grad = ctx.createLinearGradient(angleShift, 0, width - angleShift, height);
-    const cols = preset.colors || ['#2e5243', '#254336', '#162920'];
+    const cols = preset.colors || ['#0F4C4C', '#157A7A', '#093434'];
     grad.addColorStop(0, cols[0]);
     grad.addColorStop(0.55, cols[1]);
     grad.addColorStop(1, cols[2]);
@@ -854,8 +797,8 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
       const sky = ctx.createLinearGradient(0, 0, 0, height);
       sky.addColorStop(0, '#0f172a');
       sky.addColorStop(0.58, '#1e293b');
-      sky.addColorStop(0.86, '#2e2b33');
-      sky.addColorStop(1, '#433528');
+      sky.addColorStop(0.86, '#18363b');
+      sky.addColorStop(1, '#154b4d');
       ctx.fillStyle = sky;
       ctx.fillRect(-40, -40, width + 80, height + 80);
 
@@ -865,7 +808,7 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
         const rw = width * (0.48 + (i % 3) * 0.14);
         const rh = height * 0.1;
         const cloudGrad = ctx.createRadialGradient(cx, cy, rw * 0.08, cx, cy, rw);
-        cloudGrad.addColorStop(0, i >= 4 ? 'rgba(245, 188, 120, 0.15)' : 'rgba(203, 213, 225, 0.12)');
+        cloudGrad.addColorStop(0, i >= 4 ? 'rgba(94, 198, 198, 0.15)' : 'rgba(203, 213, 225, 0.12)');
         cloudGrad.addColorStop(1, 'rgba(203, 213, 225, 0)');
         ctx.fillStyle = cloudGrad;
         ctx.beginPath();
@@ -877,11 +820,10 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
     }
 
     if (preset.variant === 'aurora') {
-      // Smooth drifting emerald & warm cream cinema light ribbons
       const night = ctx.createLinearGradient(0, 0, 0, height);
-      night.addColorStop(0, '#0f1f1a');
-      night.addColorStop(0.52, '#1b352c');
-      night.addColorStop(1, '#0e1915');
+      night.addColorStop(0, '#092B2B');
+      night.addColorStop(0.52, '#104F4F');
+      night.addColorStop(1, '#082424');
       ctx.fillStyle = night;
       ctx.fillRect(-40, -40, width + 80, height + 80);
 
@@ -892,9 +834,9 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
         const glow = ctx.createRadialGradient(ax, ay, radius * 0.08, ax, ay, radius);
         glow.addColorStop(
           0,
-          i === 1 ? 'rgba(217, 210, 139, 0.24)' : 'rgba(72, 165, 128, 0.22)'
+          i === 1 ? 'rgba(255, 255, 255, 0.18)' : 'rgba(32, 168, 168, 0.26)'
         );
-        glow.addColorStop(1, 'rgba(18, 34, 27, 0)');
+        glow.addColorStop(1, 'rgba(9, 43, 43, 0)');
         ctx.fillStyle = glow;
         ctx.beginPath();
         ctx.ellipse(ax, ay, radius, radius * 0.62, Math.sin(time * 0.12 + i) * 0.3, 0, Math.PI * 2);
@@ -905,16 +847,15 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
     }
 
     if (preset.variant === 'rain') {
-      // Subtle atmospheric night rain streaks over deep cinema forest
       const backdrop = ctx.createLinearGradient(0, 0, 0, height);
-      backdrop.addColorStop(0, '#101d19');
-      backdrop.addColorStop(0.6, '#1a2f28');
-      backdrop.addColorStop(1, '#0d1814');
+      backdrop.addColorStop(0, '#092828');
+      backdrop.addColorStop(0.6, '#124646');
+      backdrop.addColorStop(1, '#071F1F');
       ctx.fillStyle = backdrop;
       ctx.fillRect(-40, -40, width + 80, height + 80);
 
       const scale = width / CANVAS_WIDTH;
-      ctx.strokeStyle = 'rgba(217, 210, 139, 0.16)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
       ctx.lineWidth = Math.max(1, 1.5 * scale);
       ctx.beginPath();
       for (let i = 0; i < 64; i++) {
@@ -932,7 +873,7 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
       return;
     }
 
-    // Quiet Dust atmospheric loop
+    // Quiet Dust atmospheric loop (#157A7A brand teal)
     const base = ctx.createRadialGradient(
       width * 0.5 + Math.sin(time * 0.2) * width * 0.08,
       height * 0.42,
@@ -941,9 +882,9 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
       height * 0.5,
       height * 0.72
     );
-    base.addColorStop(0, '#2d5142');
-    base.addColorStop(0.55, '#254336');
-    base.addColorStop(1, '#162820');
+    base.addColorStop(0, '#1B9494');
+    base.addColorStop(0.55, '#157A7A');
+    base.addColorStop(1, '#0B4646');
     ctx.fillStyle = base;
     ctx.fillRect(-40, -40, width + 80, height + 80);
 
@@ -951,7 +892,7 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
       const px = ((p.x + Math.sin(time * 0.25 + p.phase) * p.drift + 1) % 1) * width;
       const py = (((p.y - time * p.speed * motionIntensity) % 1) + 1) % 1 * height;
       const twinkle = 0.65 + Math.sin(time * 1.4 + p.phase) * 0.35;
-      ctx.fillStyle = `rgba(248, 240, 216, ${(p.alpha * twinkle).toFixed(3)})`;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(p.alpha * twinkle).toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(px, py, p.size * (width / CANVAS_WIDTH), 0, Math.PI * 2);
       ctx.fill();
@@ -960,7 +901,7 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
     return;
   }
 
-  ctx.fillStyle = '#254336';
+  ctx.fillStyle = '#157A7A';
   ctx.fillRect(-40, -40, width + 80, height + 80);
   ctx.restore();
 }
@@ -970,10 +911,10 @@ function drawBackground(ctx, width, height, time, options, theme, cameraZoom) {
  */
 function drawOverlayAndVignette(ctx, width, height, theme, vignetteOverride, localTime, motionIntensity, isStaticCard, isLightBg = false) {
   if (isLightBg) return;
-  ctx.fillStyle = theme.overlayTint || 'rgba(37, 67, 54, 0.56)';
+  ctx.fillStyle = theme.overlayTint || 'rgba(11, 56, 56, 0.52)';
   ctx.fillRect(0, 0, width, height);
 
-  const vigRgb = theme.vignetteColor || '14, 26, 21';
+  const vigRgb = theme.vignetteColor || '7, 34, 34';
   const strength = typeof vignetteOverride === 'number' ? vignetteOverride : theme.vignetteStrength;
   const vignette = ctx.createRadialGradient(
     width * 0.5,
@@ -998,27 +939,27 @@ function drawOverlayAndVignette(ctx, width, height, theme, vignetteOverride, loc
   ctx.fillStyle = verticalScrim;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle warm atmospheric pulse on active scene transitions (commercial ad energy)
+  // Subtle atmospheric pulse on active scene transitions
   if (!isStaticCard && localTime !== null && localTime < 0.28 && motionIntensity > 0.1) {
-    const flashAlpha = (1 - easeOutExpo(localTime / 0.28)) * 0.08 * Math.min(1.2, motionIntensity);
-    ctx.fillStyle = `rgba(217, 210, 139, ${flashAlpha.toFixed(4)})`;
+    const flashAlpha = (1 - easeOutExpo(localTime / 0.28)) * 0.07 * Math.min(1.2, motionIntensity);
+    ctx.fillStyle = `rgba(21, 122, 122, ${flashAlpha.toFixed(4)})`;
     ctx.fillRect(0, 0, width, height);
   }
 }
 
 /**
- * Compute readable foreground ink (#254336 or #F7F5E8) for any hex highlight color.
+ * Compute readable foreground ink (#0F2929 or #FFFFFF) for any hex highlight color.
  */
 function pickContrastInk(hex) {
-  if (!hex || typeof hex !== 'string') return '#254336';
+  if (!hex || typeof hex !== 'string') return '#FFFFFF';
   const clean = hex.replace('#', '').trim();
   const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
-  if (!/^[0-9a-fA-F]{6}$/.test(full)) return '#254336';
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return '#FFFFFF';
   const r = parseInt(full.slice(0, 2), 16);
   const g = parseInt(full.slice(2, 4), 16);
   const b = parseInt(full.slice(4, 6), 16);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.56 ? '#162920' : '#F5F2E6';
+  return luminance > 0.56 ? '#0F2929' : '#FFFFFF';
 }
 
 /**
@@ -1072,13 +1013,13 @@ function drawHighlightShape(ctx, style, rect, progress, theme, scale, alphaScale
   } else if (style === 'box') {
     const animW = Math.max(radius * 2, bw * lerp(0.86, 1, p));
     ctx.fillStyle = theme.accent;
-    ctx.shadowColor = theme.isLightBg ? 'rgba(22, 41, 32, 0.14)' : 'rgba(0, 0, 0, 0.28)';
+    ctx.shadowColor = theme.isLightBg ? 'rgba(15, 41, 41, 0.14)' : 'rgba(0, 0, 0, 0.28)';
     ctx.shadowBlur = (theme.isLightBg ? 10 : 16) * scale;
     ctx.shadowOffsetY = (theme.isLightBg ? 3 : 5) * scale;
     roundRectPath(ctx, bx, by, animW, bh, radius);
     ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = theme.isLightBg ? 'rgba(22, 41, 32, 0.08)' : 'rgba(22, 41, 32, 0.16)';
+    ctx.strokeStyle = theme.isLightBg ? 'rgba(15, 41, 41, 0.08)' : 'rgba(255, 255, 255, 0.16)';
     ctx.lineWidth = Math.max(1, 1.5 * scale);
     ctx.stroke();
   } else if (style === 'marker') {
@@ -1098,10 +1039,8 @@ function drawHighlightShape(ctx, style, rect, progress, theme, scale, alphaScale
     const animW = Math.max(lineH, bw * p);
     ctx.fillStyle = theme.accent;
     ctx.shadowColor = theme.isLightBg
-      ? 'rgba(37, 67, 54, 0.28)'
-      : theme.accent === '#F7F5E8'
-      ? 'rgba(217, 210, 139, 0.85)'
-      : theme.accent;
+      ? 'rgba(21, 122, 122, 0.28)'
+      : 'rgba(21, 122, 122, 0.8)';
     ctx.shadowBlur = (theme.isLightBg ? 10 : 18) * scale;
     roundRectPath(ctx, bx, lineY, animW, lineH, lineH / 2);
     ctx.fill();
@@ -1302,15 +1241,15 @@ export function renderFrame(ctx, width, height, time, options) {
       : null;
   const isLightBg = Boolean(activeBgPreset?.isLight);
   const fontFamily = (options.fontFamily || 'Anek Bangla').trim() || 'Anek Bangla';
-  const customAccent = options.accentColor || (isLightBg ? activeBgPreset?.defaultAccentColor || '#254336' : null);
-  const customText = options.textColor || (isLightBg ? activeBgPreset?.defaultTextColor || '#162920' : null);
+  const customAccent = options.accentColor || (isLightBg ? activeBgPreset?.defaultAccentColor || '#157A7A' : null);
+  const customText = options.textColor || (isLightBg ? activeBgPreset?.defaultTextColor || '#0F2929' : null);
   const theme = {
     ...baseTheme,
     isLightBg,
     fontFamily,
     accent: customAccent || baseTheme.accent,
     textColor: customText || baseTheme.textColor,
-    mutedTextColor: isLightBg ? 'rgba(22, 41, 32, 0.72)' : baseTheme.mutedTextColor,
+    mutedTextColor: isLightBg ? 'rgba(15, 41, 41, 0.72)' : baseTheme.mutedTextColor,
     highlightTextColor: customAccent ? pickContrastInk(customAccent) : baseTheme.highlightTextColor,
     ruleColor: customAccent || baseTheme.ruleColor,
   };
@@ -1448,7 +1387,7 @@ export function renderFrame(ctx, width, height, time, options) {
       ctx.font = makeFont(600, kickerSize, theme.fontFamily);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.fillStyle = theme.accent === '#F7F5E8' ? '#D9D28B' : theme.accent;
+      ctx.fillStyle = theme.accent === '#FFFFFF' ? '#157A7A' : theme.accent;
       const kickerX = activeLayout === 'offset-split' ? width * 0.11 : width / 2;
       if (activeLayout === 'offset-split') ctx.textAlign = 'left';
       ctx.fillText(options.kickerText.trim(), kickerX, blockTop - extraDriftY - 44 * scale);
@@ -1634,7 +1573,7 @@ export function renderFrame(ctx, width, height, time, options) {
 
         if (tk.highlight) {
           if (drawFilledBehind && shapeToUse !== 'underline') {
-            ctx.fillStyle = theme.highlightTextColor || '#162920';
+            ctx.fillStyle = theme.highlightTextColor || '#FFFFFF';
             ctx.shadowBlur = 0;
             ctx.shadowOffsetY = 0;
           } else if (activePreset === 'split-size') {
@@ -1727,17 +1666,17 @@ export function renderFrame(ctx, width, height, time, options) {
     const hasDarkBottomForBar =
       !isLightBg ||
       activeBgPreset?.type === 'video-brand-white' ||
-      (activeBgPreset?.bottomGlow?.rgb === '37, 67, 54' &&
+      (activeBgPreset?.bottomGlow?.rgb === '21, 122, 122' &&
         activeBgPreset?.bottomGlow?.alpha >= 0.65);
 
     ctx.save();
     ctx.fillStyle = hasDarkBottomForBar
-      ? 'rgba(245, 242, 230, 0.28)'
-      : 'rgba(37, 67, 54, 0.16)';
+      ? 'rgba(255, 255, 255, 0.28)'
+      : 'rgba(21, 122, 122, 0.16)';
     roundRectPath(ctx, barX, barY, barW, barH, barH / 2);
     ctx.fill();
 
-    ctx.fillStyle = hasDarkBottomForBar ? '#D9D28B' : '#254336';
+    ctx.fillStyle = hasDarkBottomForBar ? '#FFFFFF' : '#157A7A';
     roundRectPath(ctx, barX, barY, Math.max(barH, barW * overallP), barH, barH / 2);
     ctx.fill();
     ctx.restore();

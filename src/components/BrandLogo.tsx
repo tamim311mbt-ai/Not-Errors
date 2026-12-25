@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { resolveAssetUrl } from '../engine/assetUrl.js';
 
 const LOGO_PATHS = {
-  'dark-bg': 'assets/aistudio/____-01_697dbc8e.png',
-  'light-bg': 'assets/aistudio/____-01_69e978bd.png',
+  'dark-bg': 'assets/aistudio/_____69c2ff8a.png',
+  'light-bg': 'assets/aistudio/_____a860cd48.png',
 } as const;
 
 const trimmedUrlCache = new Map<string, string>();

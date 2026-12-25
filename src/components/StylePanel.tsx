@@ -88,7 +88,7 @@ export function StylePanel({
     <div className="flex-1 min-h-0 overflow-y-auto studio-scroll px-4 md:px-6 py-4 md:py-5 space-y-6">
       {/* 3 After Effects-inspired Motion Themes */}
       <section className="space-y-2.5">
-        <h3 className="text-sm font-semibold text-[#254336]">মোশন থিম</h3>
+        <h3 className="text-sm font-semibold text-[#157A7A]">মোশন থিম</h3>
         <div className="space-y-2">
           {THEME_LIST.map((theme) => {
             const active = theme.id === themeId;
@@ -99,20 +99,20 @@ export function StylePanel({
                 onClick={() => onSelectTheme(theme.id)}
                 className={`w-full text-left px-3.5 py-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
                   active
-                    ? 'bg-[#D9D28B]/24 border-[#254336]/35 shadow-2xs'
-                    : 'bg-[#FAF9F4] border-[#254336]/12 hover:bg-[#D9D28B]/12 hover:border-[#254336]/25'
+                    ? 'bg-[#157A7A]/10 border-[#157A7A]/40 shadow-2xs'
+                    : 'bg-[#F4F9F9] border-[#157A7A]/12 hover:bg-[#157A7A]/6 hover:border-[#157A7A]/25'
                 }`}
               >
                 <div className="min-w-0">
-                  <div className={`text-sm font-semibold ${active ? 'text-[#254336]' : 'text-[#162920]'}`}>
+                  <div className={`text-sm font-semibold ${active ? 'text-[#157A7A]' : 'text-[#0F2929]'}`}>
                     {theme.name}
                   </div>
-                  <div className="text-xs text-[#162920]/60 mt-0.5 truncate">
+                  <div className="text-xs text-[#0F2929]/60 mt-0.5 truncate">
                     {theme.subtitle}
                   </div>
                 </div>
                 <span
-                  className="w-5 h-5 rounded-full shrink-0 border border-[#254336]/25"
+                  className="w-5 h-5 rounded-full shrink-0 border border-[#157A7A]/25"
                   style={{ backgroundColor: theme.accent }}
                 />
               </button>
@@ -124,12 +124,12 @@ export function StylePanel({
       {/* Kinetic Typography Preset */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#254336]">কাইনেটিক অ্যানিমেশন</h3>
+          <h3 className="text-sm font-semibold text-[#157A7A]">কাইনেটিক অ্যানিমেশন</h3>
           <button
             type="button"
             onClick={() => onToggleAutoKeywords(!autoKeywords)}
             className={`text-xs font-semibold transition-colors whitespace-nowrap ${
-              autoKeywords ? 'text-[#254336]' : 'text-[#162920]/50 hover:text-[#254336]'
+              autoKeywords ? 'text-[#157A7A]' : 'text-[#0F2929]/50 hover:text-[#157A7A]'
             }`}
           >
             স্বয়ংক্রিয় কি-ওয়ার্ড: {autoKeywords ? 'চালু' : 'বন্ধ'}
@@ -151,8 +151,8 @@ export function StylePanel({
                 onClick={() => onSelectKineticMode(mode.id)}
                 className={`h-9 px-2 rounded-lg text-xs border whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-[#254336] border-[#254336] text-[#F7F5E8] font-bold shadow-2xs'
-                    : 'bg-[#FAF9F4] border-[#254336]/12 text-[#162920]/80 hover:text-[#254336] hover:bg-[#D9D28B]/18 font-medium'
+                    ? 'bg-[#157A7A] border-[#157A7A] text-[#FFFFFF] font-bold shadow-2xs'
+                    : 'bg-[#F4F9F9] border-[#157A7A]/12 text-[#0F2929]/80 hover:text-[#157A7A] hover:bg-[#157A7A]/10 font-medium'
                 }`}
               >
                 {mode.label}
@@ -164,8 +164,8 @@ export function StylePanel({
 
       {/* Highlight Shape Selector */}
       <section className="space-y-2.5">
-        <h3 className="text-sm font-semibold text-[#254336]">হাইলাইট শেপ</h3>
-        <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#FAF9F4] border border-[#254336]/12">
+        <h3 className="text-sm font-semibold text-[#157A7A]">হাইলাইট শেপ</h3>
+        <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#F4F9F9] border border-[#157A7A]/12">
           {HIGHLIGHT_STYLES.map((st) => {
             const active = st.id === highlightStyle;
             return (
@@ -175,8 +175,8 @@ export function StylePanel({
                 onClick={() => onSelectHighlightStyle(st.id)}
                 className={`h-9 rounded-lg text-xs whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-[#254336] text-[#F7F5E8] font-bold shadow-2xs'
-                    : 'text-[#162920]/75 hover:text-[#254336] hover:bg-[#D9D28B]/18 font-medium'
+                    ? 'bg-[#157A7A] text-[#FFFFFF] font-bold shadow-2xs'
+                    : 'text-[#0F2929]/75 hover:text-[#157A7A] hover:bg-[#157A7A]/10 font-medium'
                 }`}
               >
                 {st.name}
@@ -189,13 +189,13 @@ export function StylePanel({
       {/* Background Layer (strictly filtered by active mode: Card vs Video) */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#254336]">
+          <h3 className="text-sm font-semibold text-[#157A7A]">
             {isCardMode ? 'কার্ড ব্যাকগ্রাউন্ড' : 'ভিডিও ব্যাকগ্রাউন্ড'}
           </h3>
           <button
             type="button"
             onClick={() => bgFileRef.current?.click()}
-            className="text-xs font-semibold text-[#254336] hover:text-[#1b3128] flex items-center gap-1 whitespace-nowrap"
+            className="text-xs font-semibold text-[#157A7A] hover:text-[#106363] flex items-center gap-1 whitespace-nowrap"
           >
             <ImagePlus className="w-3.5 h-3.5" />
             {isCardMode ? 'ছবি আপলোড' : 'লুপ ভিডিও / ছবি'}
@@ -214,24 +214,24 @@ export function StylePanel({
         </div>
 
         {customMediaName && (bgId === 'custom-video' || bgId === 'custom-image') && (
-          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#D9D28B]/22 border border-[#D9D28B]/60 text-xs">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#157A7A]/10 border border-[#157A7A]/25 text-xs">
             <div className="flex items-center gap-2 min-w-0">
-              <Film className="w-3.5 h-3.5 text-[#254336] shrink-0" />
-              <span className="text-[#162920] font-medium truncate">{customMediaName}</span>
+              <Film className="w-3.5 h-3.5 text-[#157A7A] shrink-0" />
+              <span className="text-[#0F2929] font-medium truncate">{customMediaName}</span>
             </div>
             <button
               type="button"
               onClick={onClearCustomBg}
               aria-label="কাস্টম ব্যাকগ্রাউন্ড মুছুন"
               title="মুছুন"
-              className="w-7 h-7 rounded-lg text-[#254336] hover:bg-[#FFFFFF]/70 flex items-center justify-center shrink-0"
+              className="w-7 h-7 rounded-lg text-[#157A7A] hover:bg-[#FFFFFF]/80 flex items-center justify-center shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
 
-        <div className={`grid gap-2 ${isCardMode ? 'grid-cols-3' : 'grid-cols-4'}`}>
+        <div className={`grid gap-2 ${isCardMode ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-4'}`}>
           {modeBackgroundPresets.map((bg) => {
             const active = bgId === bg.id;
             return (
@@ -246,10 +246,10 @@ export function StylePanel({
                     isCardMode ? 'aspect-square' : 'aspect-[9/14]'
                   } ${
                     active
-                      ? 'border-[#254336] ring-2 ring-[#D9D28B]/75'
-                      : 'border-[#254336]/15 group-hover:border-[#254336]/40'
+                      ? 'border-[#157A7A] ring-2 ring-[#157A7A]/40'
+                      : 'border-[#157A7A]/15 group-hover:border-[#157A7A]/45'
                   }`}
-                  style={{ backgroundColor: bg.previewColor || '#254336' }}
+                  style={{ backgroundColor: bg.previewColor || '#157A7A' }}
                 >
                   {bg.type === 'image' && bg.src ? (
                     <img
@@ -266,55 +266,32 @@ export function StylePanel({
                       className="relative w-full h-full"
                       style={{ backgroundColor: '#FFFFFF' }}
                     >
-                      {/* Pattern layer matching canvas pattern */}
+                      {/* Clean white upper canvas + ultra-subtle #157A7A editorial grid */}
                       <div
                         className="absolute inset-0"
                         style={
                           bg.pattern === 'dot-grid'
                             ? {
-                                backgroundImage: `radial-gradient(rgba(37, 67, 54, ${Math.min(0.26, (bg.patternAlpha || 0.08) * 2.2)}) 1px, transparent 1px)`,
+                                backgroundImage: `radial-gradient(rgba(21, 122, 122, ${Math.min(0.22, (bg.patternAlpha || 0.055) * 2.2)}) 1px, transparent 1px)`,
                                 backgroundSize: '7px 7px',
                               }
                             : bg.pattern === 'fine-grid'
                             ? {
-                                backgroundImage: `linear-gradient(rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.1) * 1.9)}) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.1) * 1.9)}) 1px, transparent 1px)`,
+                                backgroundImage: `linear-gradient(rgba(21, 122, 122, ${Math.min(0.2, (bg.patternAlpha || 0.06) * 2.0)}) 1px, transparent 1px), linear-gradient(90deg, rgba(21, 122, 122, ${Math.min(0.2, (bg.patternAlpha || 0.06) * 2.0)}) 1px, transparent 1px)`,
                                 backgroundSize: '7px 7px',
                               }
-                            : bg.pattern === 'diagonal-lines'
-                            ? {
-                                backgroundImage: `repeating-linear-gradient(-45deg, rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.08) * 2.1)}) 0, rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.08) * 2.1)}) 1px, transparent 1px, transparent 8px)`,
-                              }
                             : {
-                                backgroundImage: `linear-gradient(rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.06) * 1.95)}) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 67, 54, ${Math.min(0.24, (bg.patternAlpha || 0.06) * 1.95)}) 1px, transparent 1px)`,
+                                backgroundImage: `linear-gradient(rgba(21, 122, 122, ${Math.min(0.2, (bg.patternAlpha || 0.05) * 2.0)}) 1px, transparent 1px), linear-gradient(90deg, rgba(21, 122, 122, ${Math.min(0.2, (bg.patternAlpha || 0.05) * 2.0)}) 1px, transparent 1px)`,
                                 backgroundSize: '11px 11px',
                               }
                         }
                       />
-                      {/* High-visibility edge glows matching canvas topGlow / bottomGlow / sideGlow */}
-                      <div
-                        className="absolute inset-0"
-                        style={{
-                          backgroundImage: [
-                            bg.sideGlow
-                              ? `radial-gradient(ellipse 30% 80% at 0% 50%, rgba(${bg.sideGlow.rgb}, ${bg.sideGlow.alpha}) 0%, rgba(${bg.sideGlow.rgb}, 0) 100%), radial-gradient(ellipse 30% 80% at 100% 50%, rgba(${bg.sideGlow.rgb}, ${bg.sideGlow.alpha}) 0%, rgba(${bg.sideGlow.rgb}, 0) 100%)`
-                              : '',
-                            bg.topGlow
-                              ? `radial-gradient(ellipse 130% 44% at 50% 0%, rgba(${bg.topGlow.rgb}, ${bg.topGlow.alpha}) 0%, rgba(${bg.topGlow.rgb}, ${(bg.topGlow.alpha * 0.55).toFixed(3)}) 44%, rgba(${bg.topGlow.rgb}, 0) 100%)`
-                              : '',
-                            bg.bottomGlow
-                              ? `radial-gradient(ellipse 132% 46% at 50% 100%, rgba(${bg.bottomGlow.rgb}, ${bg.bottomGlow.alpha}) 0%, rgba(${bg.bottomGlow.rgb}, ${(bg.bottomGlow.alpha * 0.55).toFixed(3)}) 44%, rgba(${bg.bottomGlow.rgb}, 0) 100%)`
-                              : '',
-                          ]
-                            .filter(Boolean)
-                            .join(', '),
-                        }}
-                      />
-                      {/* Optional brand-gold inner rim frame */}
-                      {bg.innerRim && (
+                      {/* Lower-edge #157A7A ambient glow (light / medium / rich) */}
+                      {bg.bottomGlow && (
                         <div
-                          className="absolute inset-[4px] rounded-[7px] pointer-events-none"
+                          className="absolute inset-0"
                           style={{
-                            border: `1.25px solid rgba(${bg.innerRim.rgb}, ${bg.innerRim.alpha})`,
+                            backgroundImage: `radial-gradient(ellipse 136% 48% at 50% 100%, rgba(${bg.bottomGlow.rgb}, ${bg.bottomGlow.alpha}) 0%, rgba(${bg.bottomGlow.rgb}, ${(bg.bottomGlow.alpha * 0.56).toFixed(3)}) 45%, rgba(${bg.bottomGlow.rgb}, 0) 100%)`,
                           }}
                         />
                       )}
@@ -325,22 +302,22 @@ export function StylePanel({
                         className="absolute inset-0"
                         style={{
                           backgroundImage:
-                            'linear-gradient(rgba(37, 67, 54, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 67, 54, 0.08) 1px, transparent 1px)',
+                            'linear-gradient(rgba(21, 122, 122, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(21, 122, 122, 0.07) 1px, transparent 1px)',
                           backgroundSize: '10px 10px',
                         }}
                       />
                       <div
-                        className="absolute inset-x-0 top-0 h-[28%]"
+                        className="absolute inset-x-0 bottom-0 h-[28%]"
                         style={{
                           background:
-                            'radial-gradient(ellipse 115% 95% at 50% 0%, rgba(37, 67, 54, 0.24) 0%, rgba(37, 67, 54, 0) 100%)',
+                            'linear-gradient(180deg, rgba(21, 122, 122, 0) 0%, rgba(21, 122, 122, 0.25) 100%)',
                         }}
                       />
                       <div
-                        className="absolute inset-x-0 bottom-0 h-[22%] bg-[#254336] border-t-2 border-[#D9D28B]/80"
+                        className="absolute inset-x-0 bottom-0 h-[18%] bg-[#157A7A] border-t border-[#FFFFFF]/55"
                         style={{
-                          borderTopLeftRadius: '45% 20%',
-                          borderTopRightRadius: '45% 20%',
+                          borderTopLeftRadius: '45% 22%',
+                          borderTopRightRadius: '45% 22%',
                         }}
                       />
                     </div>
@@ -351,47 +328,27 @@ export function StylePanel({
                         background: `linear-gradient(155deg, ${bg.colors[0]}, ${bg.colors[1]} 55%, ${bg.colors[2]})`,
                       }}
                     />
-                  ) : bg.type === 'texture' ? (
-                    <div
-                      className="w-full h-full"
-                      style={{
-                        backgroundColor: bg.color || '#254336',
-                        backgroundImage:
-                          bg.variant === 'grid'
-                            ? 'linear-gradient(rgba(217,210,139,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(217,210,139,0.22) 1px, transparent 1px)'
-                            : bg.variant === 'grain'
-                            ? 'radial-gradient(rgba(217,210,139,0.22) 1px, transparent 1px)'
-                            : undefined,
-                        backgroundSize: bg.variant === 'grid' ? '12px 12px' : '7px 7px',
-                      }}
-                    >
-                      {bg.variant === 'frame' && (
-                        <div className="w-full h-full p-2">
-                          <div className="w-full h-full rounded-md border border-[#D9D28B]/55" />
-                        </div>
-                      )}
-                    </div>
                   ) : bg.type === 'procedural' ? (
                     <div
                       className="w-full h-full"
                       style={{
                         background:
                           bg.variant === 'clouds'
-                            ? 'linear-gradient(180deg, #0f172a, #1e293b 62%, #433528)'
+                            ? 'linear-gradient(180deg, #0f172a, #1e293b 62%, #154b4d)'
                             : bg.variant === 'aurora'
-                            ? 'radial-gradient(circle at 30% 30%, rgba(72,165,128,0.65), transparent 55%), radial-gradient(circle at 70% 65%, rgba(217,210,139,0.45), #0f1f1a 78%)'
+                            ? 'radial-gradient(circle at 30% 30%, rgba(32,168,168,0.65), transparent 55%), radial-gradient(circle at 70% 65%, rgba(255,255,255,0.28), #092B2B 78%)'
                             : bg.variant === 'rain'
-                            ? 'repeating-linear-gradient(108deg, transparent, transparent 9px, rgba(217,210,139,0.18) 10px, transparent 11px), linear-gradient(180deg, #101d19, #1a2f28 60%, #0d1814)'
-                            : 'radial-gradient(circle at 50% 35%, #2d5142, #1b3128 80%)',
+                            ? 'repeating-linear-gradient(108deg, transparent, transparent 9px, rgba(255,255,255,0.2) 10px, transparent 11px), linear-gradient(180deg, #092828, #124646 60%, #071F1F)'
+                            : 'radial-gradient(circle at 50% 35%, #1B9494, #157A7A 58%, #0B4646 95%)',
                       }}
                     />
                   ) : (
-                    <div className="w-full h-full" style={{ backgroundColor: bg.color || '#254336' }} />
+                    <div className="w-full h-full" style={{ backgroundColor: bg.color || '#157A7A' }} />
                   )}
                 </div>
                 <span
                   className={`text-[11px] truncate ${
-                    active ? 'text-[#254336] font-bold' : 'text-[#162920]/70 font-medium'
+                    active ? 'text-[#157A7A] font-bold' : 'text-[#0F2929]/70 font-medium'
                   }`}
                 >
                   {bg.name}
@@ -405,7 +362,7 @@ export function StylePanel({
       {/* Colors & Font (saved independently per Card / Video draft) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#254336]">রঙ ও ফন্ট</h3>
+          <h3 className="text-sm font-semibold text-[#157A7A]">রঙ ও ফন্ট</h3>
           {(bgColor || textColor || accentColor) && (
             <button
               type="button"
@@ -414,7 +371,7 @@ export function StylePanel({
                 onChangeTextColor(null);
                 onChangeAccentColor(null);
               }}
-              className="text-xs font-semibold text-[#254336] hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-[#157A7A] hover:underline whitespace-nowrap"
             >
               থিমের ডিফল্ট রঙ
             </button>
@@ -423,52 +380,52 @@ export function StylePanel({
 
         <div className="grid grid-cols-3 gap-2">
           {/* Background Color */}
-          <label className="p-2 rounded-xl bg-[#FAF9F4] border border-[#254336]/12 flex flex-col gap-1.5 cursor-pointer hover:border-[#254336]/35 transition-colors">
-            <span className="text-[11px] text-[#162920]/70 whitespace-nowrap">ব্যাকগ্রাউন্ড</span>
+          <label className="p-2 rounded-xl bg-[#F4F9F9] border border-[#157A7A]/12 flex flex-col gap-1.5 cursor-pointer hover:border-[#157A7A]/35 transition-colors">
+            <span className="text-[11px] text-[#0F2929]/70 whitespace-nowrap">ব্যাকগ্রাউন্ড</span>
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                value={bgColor || '#254336'}
+                value={bgColor || '#157A7A'}
                 onChange={(e) => onChangeBgColor(e.target.value)}
                 aria-label="ব্যাকগ্রাউন্ড রঙ"
-                className="w-6 h-6 rounded border border-[#254336]/15 bg-transparent p-0 cursor-pointer shrink-0"
+                className="w-6 h-6 rounded border border-[#157A7A]/15 bg-transparent p-0 cursor-pointer shrink-0"
               />
-              <span className="text-[11px] font-mono-time text-[#254336] font-medium truncate">
-                {bgColor || '#254336'}
+              <span className="text-[11px] font-mono-time text-[#157A7A] font-medium truncate">
+                {bgColor || '#157A7A'}
               </span>
             </div>
           </label>
 
           {/* Text Color */}
-          <label className="p-2 rounded-xl bg-[#FAF9F4] border border-[#254336]/12 flex flex-col gap-1.5 cursor-pointer hover:border-[#254336]/35 transition-colors">
-            <span className="text-[11px] text-[#162920]/70 whitespace-nowrap">টেক্সট রঙ</span>
+          <label className="p-2 rounded-xl bg-[#F4F9F9] border border-[#157A7A]/12 flex flex-col gap-1.5 cursor-pointer hover:border-[#157A7A]/35 transition-colors">
+            <span className="text-[11px] text-[#0F2929]/70 whitespace-nowrap">টেক্সট রঙ</span>
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                value={textColor || '#F7F5E8'}
+                value={textColor || '#0F2929'}
                 onChange={(e) => onChangeTextColor(e.target.value)}
                 aria-label="টেক্সট রঙ"
-                className="w-6 h-6 rounded border border-[#254336]/15 bg-transparent p-0 cursor-pointer shrink-0"
+                className="w-6 h-6 rounded border border-[#157A7A]/15 bg-transparent p-0 cursor-pointer shrink-0"
               />
-              <span className="text-[11px] font-mono-time text-[#254336] font-medium truncate">
-                {textColor || '#F7F5E8'}
+              <span className="text-[11px] font-mono-time text-[#157A7A] font-medium truncate">
+                {textColor || '#0F2929'}
               </span>
             </div>
           </label>
 
           {/* Highlight / Accent Color */}
-          <label className="p-2 rounded-xl bg-[#FAF9F4] border border-[#254336]/12 flex flex-col gap-1.5 cursor-pointer hover:border-[#254336]/35 transition-colors">
-            <span className="text-[11px] text-[#162920]/70 whitespace-nowrap">হাইলাইট রঙ</span>
+          <label className="p-2 rounded-xl bg-[#F4F9F9] border border-[#157A7A]/12 flex flex-col gap-1.5 cursor-pointer hover:border-[#157A7A]/35 transition-colors">
+            <span className="text-[11px] text-[#0F2929]/70 whitespace-nowrap">হাইলাইট রঙ</span>
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                value={accentColor || '#D9D28B'}
+                value={accentColor || '#157A7A'}
                 onChange={(e) => onChangeAccentColor(e.target.value)}
                 aria-label="হাইলাইট রঙ"
-                className="w-6 h-6 rounded border border-[#254336]/15 bg-transparent p-0 cursor-pointer shrink-0"
+                className="w-6 h-6 rounded border border-[#157A7A]/15 bg-transparent p-0 cursor-pointer shrink-0"
               />
-              <span className="text-[11px] font-mono-time text-[#254336] font-medium truncate">
-                {accentColor || '#D9D28B'}
+              <span className="text-[11px] font-mono-time text-[#157A7A] font-medium truncate">
+                {accentColor || '#157A7A'}
               </span>
             </div>
           </label>
@@ -476,8 +433,8 @@ export function StylePanel({
 
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#162920]/80 font-medium">বাংলা ফন্ট নির্বাচন</span>
-            <span className="text-[11px] text-[#254336] font-semibold">
+            <span className="text-[#0F2929]/80 font-medium">বাংলা ফন্ট নির্বাচন</span>
+            <span className="text-[11px] text-[#157A7A] font-semibold">
               {fontFamily || 'Anek Bangla'}
             </span>
           </div>
@@ -491,8 +448,8 @@ export function StylePanel({
                   onClick={() => onChangeFontFamily(font.id)}
                   className={`px-2 py-2.5 rounded-xl border text-center transition-all flex flex-col items-center gap-0.5 ${
                     active
-                      ? 'bg-[#D9D28B]/28 border-[#254336] text-[#254336] shadow-2xs'
-                      : 'bg-[#FAF9F4] border-[#254336]/12 text-[#162920]/80 hover:border-[#254336]/35 hover:bg-[#D9D28B]/14'
+                      ? 'bg-[#157A7A]/12 border-[#157A7A] text-[#157A7A] shadow-2xs'
+                      : 'bg-[#F4F9F9] border-[#157A7A]/12 text-[#0F2929]/80 hover:border-[#157A7A]/35 hover:bg-[#157A7A]/6'
                   }`}
                 >
                   <span
@@ -513,12 +470,12 @@ export function StylePanel({
 
       {/* Motion & Optics Sliders */}
       <section className="space-y-4">
-        <h3 className="text-sm font-semibold text-[#254336]">টাইপোগ্রাফি ও ক্যামেরা</h3>
+        <h3 className="text-sm font-semibold text-[#157A7A]">টাইপোগ্রাফি ও ক্যামেরা</h3>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#162920]/75">ফন্টের আকার</span>
-            <span className="text-[#254336] font-semibold font-mono-time">{Math.round(fontScale * 100)}%</span>
+            <span className="text-[#0F2929]/75">ফন্টের আকার</span>
+            <span className="text-[#157A7A] font-semibold font-mono-time">{Math.round(fontScale * 100)}%</span>
           </div>
           <input
             type="range"
@@ -534,8 +491,8 @@ export function StylePanel({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#162920]/75">ভিনেট গভীরতা</span>
-            <span className="text-[#254336] font-semibold font-mono-time">{Math.round(vignetteStrength * 100)}%</span>
+            <span className="text-[#0F2929]/75">ভিনেট গভীরতা</span>
+            <span className="text-[#157A7A] font-semibold font-mono-time">{Math.round(vignetteStrength * 100)}%</span>
           </div>
           <input
             type="range"
@@ -551,8 +508,8 @@ export function StylePanel({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#162920]/75">ক্যামেরা জুম ও ড্রিফট</span>
-            <span className="text-[#254336] font-semibold font-mono-time">{Math.round(motionIntensity * 100)}%</span>
+            <span className="text-[#0F2929]/75">ক্যামেরা জুম ও ড্রিফট</span>
+            <span className="text-[#157A7A] font-semibold font-mono-time">{Math.round(motionIntensity * 100)}%</span>
           </div>
           <input
             type="range"
@@ -567,14 +524,14 @@ export function StylePanel({
         </div>
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-xs text-[#162920]/85 font-medium">নিচে প্রোগ্রেস বার দেখান</span>
+          <span className="text-xs text-[#0F2929]/85 font-medium">নিচে প্রোগ্রেস বার দেখান</span>
           <button
             type="button"
             onClick={() => onToggleProgressLine(!showProgressLine)}
             className={`px-3 h-8 rounded-lg text-xs font-bold transition-colors ${
               showProgressLine
-                ? 'bg-[#254336] text-[#F7F5E8]'
-                : 'bg-[#FAF9F4] border border-[#254336]/15 text-[#162920]/65 hover:text-[#254336]'
+                ? 'bg-[#157A7A] text-[#FFFFFF]'
+                : 'bg-[#F4F9F9] border border-[#157A7A]/15 text-[#0F2929]/65 hover:text-[#157A7A]'
             }`}
           >
             {showProgressLine ? 'চালু' : 'বন্ধ'}
@@ -584,33 +541,33 @@ export function StylePanel({
 
       {/* Kicker & Logo Contrast */}
       <section className="space-y-3 pb-2">
-        <h3 className="text-sm font-semibold text-[#254336]">ব্র্যান্ডিং</h3>
+        <h3 className="text-sm font-semibold text-[#157A7A]">ব্র্যান্ডিং</h3>
         <div className="space-y-2.5">
           <div>
-            <label className="text-xs text-[#162920]/70 block mb-1">ঐচ্ছিক শিরোনাম (লেখার উপরে)</label>
+            <label className="text-xs text-[#0F2929]/70 block mb-1">ঐচ্ছিক শিরোনাম (লেখার উপরে)</label>
             <input
               type="text"
               value={kickerText}
               onChange={(e) => onChangeKicker(e.target.value)}
               placeholder="যেমন: ভাবনার কথা · ০১"
-              className="w-full h-10 px-3 rounded-xl bg-[#FAF9F4] border border-[#254336]/15 text-sm text-[#162920] placeholder:text-[#162920]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#254336]"
+              className="w-full h-10 px-3 rounded-xl bg-[#F4F9F9] border border-[#157A7A]/15 text-sm text-[#0F2929] placeholder:text-[#0F2929]/40 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#157A7A]"
             />
           </div>
           <div className="pt-1">
             <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-[#162920]/75 font-medium">
+              <span className="text-[#0F2929]/75 font-medium">
                 ব্র্যান্ড লোগো ({isCardMode ? 'কার্ড' : 'ভিডিও'})
               </span>
-              <span className="text-[11px] text-[#254336]/80 font-medium">
-                {logoMode === 'auto' ? 'স্বয়ংক্রিয়' : logoMode === 'light' ? 'ডার্ক টেক্সট' : 'গোল্ড টেক্সট'}
+              <span className="text-[11px] text-[#157A7A]/85 font-medium">
+                {logoMode === 'auto' ? 'স্বয়ংক্রিয়' : logoMode === 'light' ? 'কালো লেখা' : 'সাদা লেখা'}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#FAF9F4] border border-[#254336]/12">
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#F4F9F9] border border-[#157A7A]/12">
               {(
                 [
                   { id: 'auto', label: 'অটো' },
-                  { id: 'light', label: 'ডার্ক টেক্সট' },
-                  { id: 'dark', label: 'গোল্ড টেক্সট' },
+                  { id: 'light', label: 'কালো লেখা' },
+                  { id: 'dark', label: 'সাদা লেখা' },
                 ] as const
               ).map((opt) => {
                 const active = logoMode === opt.id;
@@ -621,8 +578,8 @@ export function StylePanel({
                     onClick={() => onChangeLogoMode(opt.id)}
                     className={`h-8 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-[#254336] text-[#F7F5E8] shadow-2xs'
-                        : 'text-[#162920]/70 hover:text-[#254336] hover:bg-[#D9D28B]/18'
+                        ? 'bg-[#157A7A] text-[#FFFFFF] shadow-2xs'
+                        : 'text-[#0F2929]/70 hover:text-[#157A7A] hover:bg-[#157A7A]/10'
                     }`}
                   >
                     {opt.label}

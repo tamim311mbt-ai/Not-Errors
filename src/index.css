@@ -11,8 +11,8 @@
     width: 100%;
     overflow-x: hidden;
     font-family: "Anek Bangla", system-ui, -apple-system, sans-serif;
-    background-color: #FAF9F4;
-    color: #162920;
+    background-color: #FFFFFF;
+    color: #0F2929;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -42,7 +42,7 @@
 /* Subtle slim scrollbars for studio panels */
 .studio-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(37, 67, 54, 0.24) transparent;
+  scrollbar-color: rgba(21, 122, 122, 0.25) transparent;
 }
 .studio-scroll::-webkit-scrollbar {
   width: 5px;
@@ -52,7 +52,7 @@
   background: transparent;
 }
 .studio-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(37, 67, 54, 0.24);
+  background-color: rgba(21, 122, 122, 0.25);
   border-radius: 9999px;
 }
 
@@ -63,7 +63,7 @@ input[type="range"].studio-range {
   width: 100%;
   height: 4px;
   border-radius: 9999px;
-  background: rgba(37, 67, 54, 0.16);
+  background: rgba(21, 122, 122, 0.16);
   outline: none;
 }
 
@@ -73,9 +73,9 @@ input[type="range"].studio-range::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: #254336;
+  background: #157A7A;
   border: 2px solid #FFFFFF;
-  box-shadow: 0 1px 4px rgba(22, 41, 32, 0.32);
+  box-shadow: 0 1px 4px rgba(15, 41, 41, 0.28);
   transition: transform 150ms ease;
 }
 
@@ -87,7 +87,7 @@ input[type="range"].studio-range::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: #254336;
+  background: #157A7A;
   border: 2px solid #FFFFFF;
-  box-shadow: 0 1px 4px rgba(22, 41, 32, 0.32);
+  box-shadow: 0 1px 4px rgba(15, 41, 41, 0.28);
 }
