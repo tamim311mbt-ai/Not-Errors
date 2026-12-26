@@ -216,8 +216,8 @@ function drawTopRightBrandLogo(ctx, width, height, options, _activeBgPreset, isL
   const logoMode = options.logoMode || 'auto'; // 'auto' | 'light' | 'dark'
   const isSquareFrame = Math.abs(width - height) <= width * 0.1;
 
-  // Compact top-right corner mark (~6.8% from right edge, ~4.8%–5% from top)
-  const padTop = Math.round(height * (isSquareFrame ? 0.05 : 0.048));
+  // Compact top-right corner mark (~6.8% from right edge; Card 5.0% top, Reel/Video 2.9% top)
+  const padTop = Math.round(height * (isSquareFrame ? 0.05 : 0.029));
   const padRight = Math.round(width * 0.068);
   const maxW = Math.round((isSquareFrame ? 140 : 146) * scale);
   const maxH = Math.round((isSquareFrame ? 68 : 70) * scale);
