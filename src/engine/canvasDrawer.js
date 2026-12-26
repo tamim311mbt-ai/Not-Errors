@@ -276,7 +276,7 @@ function drawTopRightBrandLogo(ctx, width, height, options, _activeBgPreset, isL
 }
 
 /**
- * Draw the Not Errors signature capsule microphone below Video subtitles with
+ * Draw the The Errors signature capsule microphone below Video subtitles with
  * radiating dual-side sound waves strictly while audio is playing / cue is speaking.
  */
 function drawSpeakingMicrophone(ctx, width, height, time, scale, isLightBg, isSpeakingNow) {
