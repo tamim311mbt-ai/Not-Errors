@@ -131,7 +131,7 @@ export function ExportSheet({
       blob: result.blob,
       filename: result.filename,
       mimeType: result.mimeType,
-      title: 'Not Errors',
+      title: 'The Errors',
     });
 
     if (shareRes.status === 'cancelled') {
@@ -157,7 +157,7 @@ export function ExportSheet({
       blob,
       filename,
       mimeType: 'image/png',
-      title: 'Not Errors',
+      title: 'The Errors',
     });
 
     if (shareRes.status === 'cancelled') {
@@ -228,7 +228,7 @@ export function ExportSheet({
         onProgress: (p: ExportProgress) => setProgress(p),
       });
 
-      const filename = `not-errors-video.${result.extension}`;
+      const filename = `the-errors-video.${result.extension}`;
       const packed: ExportedVideoResult = {
         blob: result.blob,
         filename,
@@ -289,7 +289,7 @@ export function ExportSheet({
   const handleExportPng = async () => {
     const isCard = mode === 'card';
     const setErr = isCard ? setCardError : setVideoError;
-    const filename = isCard ? 'not-errors-card.png' : 'not-errors-frame.png';
+    const filename = isCard ? 'the-errors-card.png' : 'the-errors-frame.png';
     const dims = isCard ? { width: 1080, height: 1080 } : { width: 1080, height: 1920 };
 
     setErr('');
@@ -313,7 +313,7 @@ export function ExportSheet({
 
   const handleShareCard = async () => {
     setCardError('');
-    const filename = 'not-errors-card.png';
+    const filename = 'the-errors-card.png';
 
     // Prefer cached Blob if card hasn't changed so navigator.share stays inside the click gesture
     if (lastCardResult && lastCardResult.signature === currentCardSignature) {

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { resolveAssetUrl } from '../engine/assetUrl.js';
 
 const LOGO_PATHS = {
-  'dark-bg': 'assets/aistudio/_____69c2ff8a.png',
-  'light-bg': 'assets/aistudio/_____a860cd48.png',
+  'dark-bg': 'assets/aistudio/____-01_5bb1eecb.png',
+  'light-bg': 'assets/aistudio/____-01_1a2786ea.png',
 } as const;
 
 const trimmedUrlCache = new Map<string, string>();
@@ -101,7 +101,7 @@ interface BrandLogoProps {
 export function BrandLogo({
   variant = 'dark-bg',
   className = 'h-7 w-auto',
-  alt = 'Not Errors',
+  alt = 'The Errors',
 }: BrandLogoProps) {
   const rawUrl = resolveAssetUrl(LOGO_PATHS[variant]);
   const [src, setSrc] = useState<string>(() => trimmedUrlCache.get(rawUrl) || rawUrl);

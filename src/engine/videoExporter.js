@@ -671,7 +671,7 @@ export async function renderSingleCardPngBlob(
 export async function exportSingleCardPng(
   renderOptions,
   time,
-  filename = 'not-errors-card.png',
+  filename = 'the-errors-card.png',
   dimensions = { width: 1080, height: 1080 }
 ) {
   const blob = await renderSingleCardPngBlob(renderOptions, time, dimensions);
@@ -687,7 +687,7 @@ export async function shareOrDownloadFile({
   blob,
   filename,
   mimeType,
-  title = 'Not Errors',
+  title = 'The Errors',
 }) {
   const type = mimeType || blob?.type || 'application/octet-stream';
   let file = null;

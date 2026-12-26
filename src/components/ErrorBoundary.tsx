@@ -28,7 +28,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     // Log diagnostic context for local debugging without breaking UI recovery
-    console.error('Not Errors runtime error:', error, info);
+    console.error('The Errors runtime error:', error, info);
   }
 
   handleReload = (): void => {
@@ -62,7 +62,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className="w-full max-w-[440px] rounded-3xl bg-[#FFFFFF] border border-[#157A7A]/15 p-6 shadow-xl shadow-[#157A7A]/8 space-y-5 text-center">
           <div className="flex items-center justify-between border-b border-[#157A7A]/10 pb-3">
             <span className="text-base font-bold tracking-tight text-[#157A7A]">
-              Not Errors
+              The Errors
             </span>
             <span className="text-xs text-[#157A7A]/70">রিকাভারি স্ক্রিন</span>
           </div>

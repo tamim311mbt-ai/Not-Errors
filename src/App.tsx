@@ -1175,7 +1175,7 @@ export default function App() {
           customVideoEl: customVideoRef.current,
         },
         currentTime,
-        isCard ? 'not-errors-card.png' : 'not-errors-frame.png',
+        isCard ? 'the-errors-card.png' : 'the-errors-frame.png',
         dims
       );
       showToast(isCard ? 'PNG কার্ড সেভ হয়েছে (1080×1080)' : 'PNG ফ্রেম সেভ হয়েছে (1080×1920)');
@@ -1187,7 +1187,7 @@ export default function App() {
   // Workspace JSON backup / restore (saves both Card & Video drafts)
   const handleExportProjectJson = () => {
     const blob = new Blob([JSON.stringify(workspace, null, 2)], { type: 'application/json' });
-    triggerBlobDownload(blob, 'not-errors-workspace.json');
+    triggerBlobDownload(blob, 'the-errors-workspace.json');
     showToast('ওয়ার্কস্পেস JSON ডাউনলোড হয়েছে');
   };
 

@@ -26,9 +26,9 @@ export const CANVAS_HEIGHT = 1920;
 export const CARD_CANVAS_WIDTH = 1080;
 export const CARD_CANVAS_HEIGHT = 1080;
 
-/** Uploaded brand logo variants (resolved via import.meta.env.BASE_URL for GitHub Pages safety). */
-export const BRAND_LOGO_FOR_LIGHT_BG = 'assets/aistudio/_____a860cd48.png';
-export const BRAND_LOGO_FOR_DARK_BG = 'assets/aistudio/_____69c2ff8a.png';
+/** Uploaded The Errors brand logo variants (resolved via import.meta.env.BASE_URL for GitHub Pages safety). */
+export const BRAND_LOGO_FOR_LIGHT_BG = 'assets/aistudio/____-01_1a2786ea.png';
+export const BRAND_LOGO_FOR_DARK_BG = 'assets/aistudio/____-01_5bb1eecb.png';
 
 /** Cached tight visible crop rectangle per resolved logo URL. */
 const logoCropCache = new Map();
@@ -208,7 +208,7 @@ function sampleAreaLuminance(ctx, x, y, w, h, canvasW, canvasH) {
 }
 
 /**
- * Layer 5: Render Not Errors brand logo at the top-right corner with compact balanced
+ * Layer 5: Render The Errors brand logo at the top-right corner with compact balanced
  * padding and automatic luminance-based contrast switching (black lettering logo on
  * light/white top-right areas, white lettering logo on dark or #157A7A top-right areas).
  */
@@ -332,7 +332,7 @@ function drawSpeakingMicrophone(ctx, width, height, time, scale, isLightBg, isSp
     }
   }
 
-  // Signature Not Errors capsule microphone silhouette
+  // Signature The Errors capsule microphone silhouette
   ctx.scale(pulse, pulse);
   ctx.strokeStyle = micColor;
   ctx.lineWidth = Math.max(3, 9.5 * scale);

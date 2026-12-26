@@ -13,7 +13,7 @@ import { resolveAssetUrl } from './assetUrl.js';
 export const MOTION_THEMES = {
   documentary: {
     id: 'documentary',
-    name: 'Not Errors মিনিমাল',
+    name: 'The Errors মিনিমাল',
     subtitle: 'পরিষ্কার সাদা ক্যানভাস · #157A7A ব্র্যান্ড হাইলাইট · ধীর জুম',
     accent: '#157A7A',
     accentSoft: 'rgba(21, 122, 122, 0.20)',
